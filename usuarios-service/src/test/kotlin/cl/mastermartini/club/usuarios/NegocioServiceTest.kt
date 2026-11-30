@@ -1,0 +1,39 @@
+package cl.mastermartini.club.usuarios
+
+import cl.mastermartini.club.common.ApiException
+import cl.mastermartini.club.usuarios.repos.NegocioRepository
+import io.mockk.every
+import io.mockk.mockk
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import java.util.Optional
+
+class NegocioServiceTest {
+    private val negocios = mockk<NegocioRepository>()
+    private val servicio = NegocioService(negocios)
+
+    @Test
+    fun negocio_listar_soloComercial() {
+        assertEquals(403, assertThrows<ApiException> { servicio.listar(ADMIN_10) }.status.value())
+        every { negocios.findAll() } returns listOf(negocioDe(10), negocioDe(11))
+        assertEquals(listOf(10L, 11L), servicio.listar(COMERCIAL).map { it.id })
+    }
+
+    @Test
+    fun negocio_verificar_marcaVerificado() {
+        val n = negocioDe(10)
+        every { negocios.findById(10) } returns Optional.of(n)
+        every { negocios.save(any()) } answers { firstArg() }
+        assertTrue(servicio.verificar(COMERCIAL, 10).verificado)
+        assertTrue(n.verificado)
+    }
+
+    @Test
+    fun negocio_verificar_soloComercialYNegocioInexistenteDa404() {
+        assertEquals(403, assertThrows<ApiException> { servicio.verificar(ADMIN_10, 10) }.status.value())
+        every { negocios.findById(55) } returns Optional.empty()
+        assertEquals(404, assertThrows<ApiException> { servicio.verificar(COMERCIAL, 55) }.status.value())
+    }
+}

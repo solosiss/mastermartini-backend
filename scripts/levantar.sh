@@ -3,9 +3,13 @@
 set -e
 cd "$(dirname "$0")/.."
 
-[ -f .env ] || { echo "Falta backend/.env: copia .env.example a .env y cambia los valores."; exit 1; }
+[ -f .env ] || { echo "Falta .env: créalo con  bash scripts/crear-env.sh"; exit 1; }
+# Se niega a arrancar con claves vacías o de ejemplo
+for v in JWT_SECRET MYSQL_ROOT_PASSWORD MYSQL_USUARIOS_PASSWORD MYSQL_CATALOGO_PASSWORD MYSQL_PEDIDOS_PASSWORD COMERCIAL_EMAIL COMERCIAL_PASSWORD; do
+  valor="$(grep "^$v=" .env | cut -d= -f2-)"
+  case "$valor" in ""|cambia*) echo "Falta definir $v en .env (vacío o de ejemplo)."; exit 1 ;; esac
+done
 grep -qE '^JWT_SECRET=.{32,}' .env || { echo "JWT_SECRET en .env debe tener al menos 32 caracteres."; exit 1; }
-grep -q 'cambia' .env && echo "AVISO: .env aún tiene valores de ejemplo ('cambia...'). Cámbialos antes de exponer el servidor."
 [ -x docker/mysql/init/01-crear-bases.sh ] || chmod +x docker/mysql/init/01-crear-bases.sh
 
 # Las imágenes se construyen de una en una: tres compilaciones de Gradle en paralelo agotan los 4 GB de una instancia mediana.

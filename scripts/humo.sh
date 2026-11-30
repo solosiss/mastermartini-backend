@@ -5,6 +5,8 @@ cd "$(dirname "$0")/.."
 [ -f .env ] && { set -a; . ./.env; set +a; }
 BASE="${BASE_URL:-http://localhost}"
 SUF="$(date +%s)"
+# Claves distintas en cada ejecución: las cuentas que crea esta prueba no quedan con una clave conocida
+CLAVE="H$(openssl rand -hex 8)"; NUEVA="N$(openssl rand -hex 8)"; OTRA="O$(openssl rand -hex 8)"
 fallos=0
 
 ok()   { echo "  ✔ $1"; }
@@ -36,7 +38,7 @@ for s in usuarios catalogo pedidos; do
 done
 
 echo "== Registro y verificación del negocio"
-espera POST /usuarios/auth/registro-negocio "" "{\"nombreNegocio\":\"Panadería Humo $SUF\",\"rut\":\"76.000.000-0\",\"rubro\":\"PANADERIA\",\"direccion\":\"Calle Humo 1\",\"telefono\":\"+56 9 1111 1111\",\"numEmpleados\":3,\"nombreAdmin\":\"Ana Humo\",\"email\":\"admin$SUF@humo.cl\",\"password\":\"clave1234\"}" 201 "registrar negocio"
+espera POST /usuarios/auth/registro-negocio "" "{\"nombreNegocio\":\"Panadería Humo $SUF\",\"rut\":\"76.000.000-0\",\"rubro\":\"PANADERIA\",\"direccion\":\"Calle Humo 1\",\"telefono\":\"+56 9 1111 1111\",\"numEmpleados\":3,\"nombreAdmin\":\"Ana Humo\",\"email\":\"admin$SUF@humo.cl\",\"password\":\"$CLAVE\"}" 201 "registrar negocio"
 ADMIN_TK="$(echo "$LAST" | campo "['token']")"; NEG_ID="$(echo "$LAST" | campo "['negocioId']")"
 espera POST /usuarios/auth/login "" "{\"email\":\"$COMERCIAL_EMAIL\",\"password\":\"$COMERCIAL_PASSWORD\",\"acceso\":\"MASTER_MARTINI\"}" 200 "login del comercial por Acceso Master Martini"
 COM_TK="$(echo "$LAST" | campo "['token']")"
@@ -47,9 +49,9 @@ espera POST /usuarios/auth/renovar "$ADMIN_TK" "" 200 "el admin renueva su token
 ADMIN_TK="$(echo "$LAST" | campo "['token']")"
 
 echo "== Equipo"
-espera POST /usuarios/equipo "$ADMIN_TK" "{\"nombre\":\"Luis Encargado\",\"email\":\"enc$SUF@humo.cl\",\"password\":\"clave1234\",\"rol\":\"ENCARGADO\"}" 201 "el admin crea un encargado"
+espera POST /usuarios/equipo "$ADMIN_TK" "{\"nombre\":\"Luis Encargado\",\"email\":\"enc$SUF@humo.cl\",\"password\":\"$CLAVE\",\"rol\":\"ENCARGADO\"}" 201 "el admin crea un encargado"
 ENC_ID="$(echo "$LAST" | campo "['id']")"
-espera POST /usuarios/auth/login "" "{\"email\":\"enc$SUF@humo.cl\",\"password\":\"clave1234\",\"acceso\":\"NEGOCIO\"}" 200 "login del encargado"
+espera POST /usuarios/auth/login "" "{\"email\":\"enc$SUF@humo.cl\",\"password\":\"$CLAVE\",\"acceso\":\"NEGOCIO\"}" 200 "login del encargado"
 ENC_TK="$(echo "$LAST" | campo "['token']")"
 espera GET /usuarios/equipo "$ENC_TK" "" 403 "el encargado no gestiona el equipo"
 
@@ -73,12 +75,12 @@ espera PUT "/pedidos/pedidos/$PED_ID/despachar" "$COM_TK" "" 200 "el comercial d
 [ "$(echo "$LAST" | campo "['estado']")" = "DESPACHADO" ] && ok "estado final DESPACHADO" || falla "estado final incorrecto"
 
 echo "== Aislamiento entre negocios"
-espera POST /usuarios/auth/registro-negocio "" "{\"nombreNegocio\":\"Otro Negocio $SUF\",\"rut\":\"77.000.000-0\",\"rubro\":\"GELATERIA\",\"direccion\":\"Calle Otra 2\",\"telefono\":\"+56 9 2222 2222\",\"numEmpleados\":2,\"nombreAdmin\":\"Beto Otro\",\"email\":\"otro$SUF@humo.cl\",\"password\":\"clave1234\"}" 201 "registrar un segundo negocio"
+espera POST /usuarios/auth/registro-negocio "" "{\"nombreNegocio\":\"Otro Negocio $SUF\",\"rut\":\"77.000.000-0\",\"rubro\":\"GELATERIA\",\"direccion\":\"Calle Otra 2\",\"telefono\":\"+56 9 2222 2222\",\"numEmpleados\":2,\"nombreAdmin\":\"Beto Otro\",\"email\":\"otro$SUF@humo.cl\",\"password\":\"$CLAVE\"}" 201 "registrar un segundo negocio"
 OTRO_TK="$(echo "$LAST" | campo "['token']")"
 espera PUT "/pedidos/pedidos/$PED_ID/aprobar" "$OTRO_TK" "" 404 "el otro negocio no ve el pedido (404)"
 
 echo "== Casos límite"
-espera POST /usuarios/auth/registro-negocio "" "{\"nombreNegocio\":\"Repetido\",\"rut\":\"1-9\",\"rubro\":\"PANADERIA\",\"direccion\":\"x\",\"telefono\":\"1\",\"numEmpleados\":1,\"nombreAdmin\":\"X\",\"email\":\" ADMIN$SUF@HUMO.CL \",\"password\":\"clave1234\"}" 409 "correo duplicado aunque cambien mayúsculas y espacios"
+espera POST /usuarios/auth/registro-negocio "" "{\"nombreNegocio\":\"Repetido\",\"rut\":\"1-9\",\"rubro\":\"PANADERIA\",\"direccion\":\"x\",\"telefono\":\"1\",\"numEmpleados\":1,\"nombreAdmin\":\"X\",\"email\":\" ADMIN$SUF@HUMO.CL \",\"password\":\"$CLAVE\"}" 409 "correo duplicado aunque cambien mayúsculas y espacios"
 espera POST /usuarios/auth/login "" '{roto' 400 "JSON roto da 400 (no 500)"
 espera POST /usuarios/auth/login "" '{}' 400 "login sin campos da 400"
 espera GET /usuarios/auth/login "" "" 405 "método equivocado da 405"
@@ -94,8 +96,8 @@ espera POST /pedidos/pedidos "$ENC_TK" '{"items":[{"insumoId":1,"cantidad":1}],"
 espera PUT "/pedidos/limite/$NEG_ID" "$COM_TK" '{"maxUnidadesMes":4}' 200 "el comercial fija un tope de 4"
 espera POST /pedidos/pedidos "$ENC_TK" '{"items":[{"insumoId":2,"cantidad":2}],"direccionEnvio":"x"}' 409 "superar el tope mensual da 409 (ya hay 3 unidades)"
 espera POST /pedidos/pedidos "$ENC_TK" '{"items":[{"insumoId":2,"cantidad":1}],"direccionEnvio":"x"}' 201 "pedir justo hasta el tope se acepta"
-espera POST /usuarios/equipo "$ADMIN_TK" "{\"nombre\":\"Eva Empleada\",\"email\":\"emp$SUF@humo.cl\",\"password\":\"clave1234\",\"rol\":\"EMPLEADO\"}" 201 "el admin crea un empleado"
-espera POST /usuarios/auth/login "" "{\"email\":\"emp$SUF@humo.cl\",\"password\":\"clave1234\",\"acceso\":\"NEGOCIO\"}" 200 "login del empleado"
+espera POST /usuarios/equipo "$ADMIN_TK" "{\"nombre\":\"Eva Empleada\",\"email\":\"emp$SUF@humo.cl\",\"password\":\"$CLAVE\",\"rol\":\"EMPLEADO\"}" 201 "el admin crea un empleado"
+espera POST /usuarios/auth/login "" "{\"email\":\"emp$SUF@humo.cl\",\"password\":\"$CLAVE\",\"acceso\":\"NEGOCIO\"}" 200 "login del empleado"
 EMP_TK="$(echo "$LAST" | campo "['token']")"
 espera GET /pedidos/pedidos "$EMP_TK" "" 403 "el empleado no ve pedidos"
 espera POST /pedidos/pedidos "$EMP_TK" '{"items":[{"insumoId":1,"cantidad":1}],"direccionEnvio":"x"}' 403 "el empleado no pide muestras"
@@ -107,10 +109,10 @@ CODIGO="$(echo "$LAST" | campo "['codigoDemo']")"
 if [ "$CODIGO" = "None" ]; then
   ok "MODO_DEMO=false: el código no viaja en la respuesta (se omite el resto)"
 else
-  espera POST /usuarios/auth/restablecer "" "{\"email\":\"enc$SUF@humo.cl\",\"codigo\":\"$CODIGO\",\"nuevaPassword\":\"nueva12345\"}" 204 "restablecer con el código"
-  espera POST /usuarios/auth/restablecer "" "{\"email\":\"enc$SUF@humo.cl\",\"codigo\":\"$CODIGO\",\"nuevaPassword\":\"otra123456\"}" 400 "el código no sirve dos veces"
-  espera POST /usuarios/auth/login "" "{\"email\":\"enc$SUF@humo.cl\",\"password\":\"nueva12345\",\"acceso\":\"NEGOCIO\"}" 200 "login con la clave nueva"
-  espera POST /usuarios/auth/login "" "{\"email\":\"enc$SUF@humo.cl\",\"password\":\"clave1234\",\"acceso\":\"NEGOCIO\"}" 401 "la clave vieja ya no entra"
+  espera POST /usuarios/auth/restablecer "" "{\"email\":\"enc$SUF@humo.cl\",\"codigo\":\"$CODIGO\",\"nuevaPassword\":\"$NUEVA\"}" 204 "restablecer con el código"
+  espera POST /usuarios/auth/restablecer "" "{\"email\":\"enc$SUF@humo.cl\",\"codigo\":\"$CODIGO\",\"nuevaPassword\":\"$OTRA\"}" 400 "el código no sirve dos veces"
+  espera POST /usuarios/auth/login "" "{\"email\":\"enc$SUF@humo.cl\",\"password\":\"$NUEVA\",\"acceso\":\"NEGOCIO\"}" 200 "login con la clave nueva"
+  espera POST /usuarios/auth/login "" "{\"email\":\"enc$SUF@humo.cl\",\"password\":\"$CLAVE\",\"acceso\":\"NEGOCIO\"}" 401 "la clave vieja ya no entra"
 fi
 
 echo

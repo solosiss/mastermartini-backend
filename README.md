@@ -24,7 +24,7 @@ App Android (Retrofit)
 
 ```bash
 cd mastermartinibackend
-cp .env.example .env        # y cambia TODOS los valores (claves de MySQL solo con letras y números)
+bash scripts/crear-env.sh   # genera .env con claves al azar (no se sube a git)
 bash scripts/levantar.sh    # construye, arranca y espera a que responda: http://localhost
 bash scripts/humo.sh        # prueba de punta a punta (30 comprobaciones); termina con "PRUEBA DE HUMO OK"
 ```
@@ -67,7 +67,7 @@ HeidiSQL (solo Windows) y DBeaver (Mac, Windows, Linux) permiten configurar el t
    sudo systemctl enable --now docker && sudo usermod -aG docker $USER   # cerrar sesión y volver a entrar
    ```
 6. **Traer el código:** `git clone <repositorio público>` y entrar a la carpeta del repositorio.
-7. **Crear el `.env`** copiando `.env.example` y poniendo claves nuevas. Se pasa por un canal privado (por ejemplo `scp`), **nunca por el repositorio**. `MODO_DEMO=false`.
+7. **Crear el `.env`** en la instancia con `bash scripts/crear-env.sh` (claves al azar, `MODO_DEMO=false`). Nunca se copia al repositorio ni se comparte por chat.
 8. **Levantar y comprobar** (la primera vez tarda varios minutos: construye las 3 imágenes una por una; no lo hagas con `docker compose up --build`, que las compila en paralelo y puede agotar los 4 GB):
    ```bash
    bash scripts/levantar.sh

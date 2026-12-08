@@ -44,7 +44,7 @@ class InsumoServiceTest {
 
     @Test
     fun crearInsumo_porNoComercial_da403() {
-        assertEquals(403, assertThrows<ApiException> { servicio.crear(ADMIN_10, req()) }.status.value())
+        assertEquals(403, assertThrows<ApiException> { servicio.crear(CLIENTE_10, req()) }.status.value())
     }
 
     @Test
@@ -52,7 +52,7 @@ class InsumoServiceTest {
         val guardado = slot<Insumo>()
         every { insumos.existsByClave("prod_crema_nueva") } returns false
         every { insumos.save(capture(guardado)) } answers { guardado.captured.also { it.id = 8 } }
-        val dto = servicio.crear(COMERCIAL, req())
+        val dto = servicio.crear(ADMIN_MM, req())
         assertEquals("prod_crema_nueva", guardado.captured.clave)
         assertEquals(336L, guardado.captured.imagenMediaId)
         assertTrue(guardado.captured.activo)
@@ -62,12 +62,12 @@ class InsumoServiceTest {
     @Test
     fun crearInsumo_claveRepetida_da409() {
         every { insumos.existsByClave("prod_crema_nueva") } returns true
-        assertEquals(409, assertThrows<ApiException> { servicio.crear(COMERCIAL, req()) }.status.value())
+        assertEquals(409, assertThrows<ApiException> { servicio.crear(ADMIN_MM, req()) }.status.value())
     }
 
     @Test
     fun crearInsumo_nombreVacio_da400() {
-        assertEquals(400, assertThrows<ApiException> { servicio.crear(COMERCIAL, req(nombre = "  ")) }.status.value())
+        assertEquals(400, assertThrows<ApiException> { servicio.crear(ADMIN_MM, req(nombre = "  ")) }.status.value())
     }
 
     @Test
@@ -76,10 +76,10 @@ class InsumoServiceTest {
         every { insumos.findById(1) } returns Optional.of(i)
         every { insumos.findById(9) } returns Optional.empty()
         every { insumos.save(any()) } answers { firstArg() }
-        servicio.actualizar(COMERCIAL, 1, req(nombre = "Otro nombre"))
+        servicio.actualizar(ADMIN_MM, 1, req(nombre = "Otro nombre"))
         assertEquals("Otro nombre", i.nombre)
         assertEquals(336L, i.imagenMediaId)
-        assertEquals(404, assertThrows<ApiException> { servicio.actualizar(COMERCIAL, 9, req()) }.status.value())
+        assertEquals(404, assertThrows<ApiException> { servicio.actualizar(ADMIN_MM, 9, req()) }.status.value())
     }
 
     @Test
@@ -87,8 +87,8 @@ class InsumoServiceTest {
         val i = insumoDe(1)
         every { insumos.findById(1) } returns Optional.of(i)
         every { insumos.save(any()) } answers { firstArg() }
-        servicio.borrar(COMERCIAL, 1)
+        servicio.borrar(ADMIN_MM, 1)
         assertFalse(i.activo)
-        assertEquals(403, assertThrows<ApiException> { servicio.borrar(EMPLEADO_10, 1) }.status.value())
+        assertEquals(403, assertThrows<ApiException> { servicio.borrar(CLIENTE_10, 1) }.status.value())
     }
 }

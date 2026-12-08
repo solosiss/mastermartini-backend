@@ -30,7 +30,7 @@ subprojects {
     }
 }
 
-val servicios = listOf("usuarios-service", "catalogo-service", "pedidos-service")
+val servicios = listOf("usuarios-service", "catalogo-service", "pedidos-service", "videos-service")
 configure(subprojects.filter { it.name in servicios }) {
     apply(plugin = "org.springframework.boot")
     apply(plugin = "org.jetbrains.kotlin.plugin.jpa")

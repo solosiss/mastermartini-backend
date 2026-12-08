@@ -53,10 +53,10 @@ class AuthService(
                 telefono = req.telefono.trim(), numEmpleados = req.numEmpleados, verificado = false
             )
         )
-        val admin = usuarios.save(
-            Usuario(negocioId = negocio.id, nombre = req.nombreAdmin.trim(), email = email, passwordHash = encoder.encode(req.password), rol = Rol.ADMIN)
+        val cliente = usuarios.save(
+            Usuario(negocioId = negocio.id, nombre = req.nombreAdmin.trim(), email = email, passwordHash = encoder.encode(req.password), rol = Rol.CLIENTE)
         )
-        return token(admin, negocio)
+        return token(cliente, negocio)
     }
 
     fun login(req: LoginRequest): TokenResponse {
@@ -99,11 +99,11 @@ class AuthService(
     }
 
     private fun accesoCoincide(rol: Rol, acceso: Acceso) =
-        if (rol == Rol.COMERCIAL) acceso == Acceso.MASTER_MARTINI else acceso == Acceso.NEGOCIO
+        if (rol == Rol.ADMIN) acceso == Acceso.MASTER_MARTINI else acceso == Acceso.NEGOCIO
 
     private fun token(usuario: Usuario, negocioConocido: Negocio? = null): TokenResponse {
         val negocio = negocioConocido ?: usuario.negocioId?.let { negocios.findById(it).orElse(null) }
-        val verificado = if (usuario.rol == Rol.COMERCIAL) true else negocio?.verificado ?: false
+        val verificado = if (usuario.rol == Rol.ADMIN) true else negocio?.verificado ?: false
         val claims = Claims(usuario.id!!, usuario.rol, usuario.negocioId, verificado)
         return TokenResponse(jwt.emitir(claims), usuario.rol, usuario.negocioId, verificado, usuario.nombre)
     }

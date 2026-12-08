@@ -18,7 +18,7 @@ class RecetaServiceTest {
     private val recetas = mockk<RecetaRepository>()
     private val servicio = RecetaService(lecciones, recetas)
 
-    private fun codigo(c: cl.mastermartini.club.common.Claims = COMERCIAL, req: RecetaRequest, id: Long = 1) =
+    private fun codigo(c: cl.mastermartini.club.common.Claims = ADMIN_MM, req: RecetaRequest, id: Long = 1) =
         assertThrows<ApiException> { servicio.guardar(c, id, req) }.status.value()
 
     @Test
@@ -32,7 +32,7 @@ class RecetaServiceTest {
 
     @Test
     fun receta_porNoComercial_da403() {
-        assertEquals(403, codigo(c = ADMIN_10, req = RecetaRequest(listOf("Huevo"), listOf("Batir"))))
+        assertEquals(403, codigo(c = CLIENTE_10, req = RecetaRequest(listOf("Huevo"), listOf("Batir"))))
     }
 
     @Test
@@ -46,7 +46,7 @@ class RecetaServiceTest {
         val guardada = slot<Receta>()
         every { lecciones.existsById(1) } returns true
         every { recetas.save(capture(guardada)) } answers { guardada.captured }
-        val dto = servicio.guardar(COMERCIAL, 1, RecetaRequest(listOf(" 2 huevos ", "100 g de harina"), listOf("Batir ", "Hornear")))
+        val dto = servicio.guardar(ADMIN_MM, 1, RecetaRequest(listOf(" 2 huevos ", "100 g de harina"), listOf("Batir ", "Hornear")))
         assertEquals(1L, guardada.captured.leccionId)
         assertEquals(listOf("2 huevos", "100 g de harina"), guardada.captured.ingredientes)
         assertEquals(listOf("Batir", "Hornear"), dto.pasos)

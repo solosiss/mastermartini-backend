@@ -28,13 +28,13 @@ class InsumoController(private val insumos: InsumoService) {
     @GetMapping fun listar(): List<InsumoDto> = insumos.listar()
     @GetMapping("/{id}") fun obtener(@PathVariable id: Long): InsumoDto = insumos.obtener(id)
 
-    @PostMapping @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasRole('COMERCIAL')")
+    @PostMapping @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasRole('ADMIN')")
     fun crear(a: Authentication, @RequestBody req: InsumoRequest): InsumoDto = insumos.crear(a.claims(), req)
 
-    @PutMapping("/{id}") @PreAuthorize("hasRole('COMERCIAL')")
+    @PutMapping("/{id}") @PreAuthorize("hasRole('ADMIN')")
     fun actualizar(a: Authentication, @PathVariable id: Long, @RequestBody req: InsumoRequest): InsumoDto = insumos.actualizar(a.claims(), id, req)
 
-    @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) @PreAuthorize("hasRole('COMERCIAL')")
+    @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) @PreAuthorize("hasRole('ADMIN')")
     fun borrar(a: Authentication, @PathVariable id: Long) = insumos.borrar(a.claims(), id)
 }
 
@@ -48,16 +48,16 @@ class LeccionController(
     @GetMapping fun listar(): List<LeccionDto> = lecciones.listar()
     @GetMapping("/{id}") fun obtener(@PathVariable id: Long): LeccionDto = lecciones.obtener(id)
 
-    @PostMapping @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasRole('COMERCIAL')")
+    @PostMapping @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasRole('ADMIN')")
     fun crear(a: Authentication, @RequestBody req: LeccionRequest): LeccionDto = admin.crear(a.claims(), req)
 
-    @PutMapping("/{id}") @PreAuthorize("hasRole('COMERCIAL')")
+    @PutMapping("/{id}") @PreAuthorize("hasRole('ADMIN')")
     fun actualizar(a: Authentication, @PathVariable id: Long, @RequestBody req: LeccionRequest): LeccionDto = admin.actualizar(a.claims(), id, req)
 
-    @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) @PreAuthorize("hasRole('COMERCIAL')")
+    @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) @PreAuthorize("hasRole('ADMIN')")
     fun borrar(a: Authentication, @PathVariable id: Long) = admin.borrar(a.claims(), id)
 
-    @PutMapping("/{id}/receta") @PreAuthorize("hasRole('COMERCIAL')")
+    @PutMapping("/{id}/receta") @PreAuthorize("hasRole('ADMIN')")
     fun guardarReceta(a: Authentication, @PathVariable id: Long, @RequestBody req: RecetaRequest): RecetaDto = recetas.guardar(a.claims(), id, req)
 }
 

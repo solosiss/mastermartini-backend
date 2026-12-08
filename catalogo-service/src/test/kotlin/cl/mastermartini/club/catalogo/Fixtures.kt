@@ -5,9 +5,8 @@ import cl.mastermartini.club.catalogo.entidades.Leccion
 import cl.mastermartini.club.common.Claims
 import cl.mastermartini.club.common.Rol
 
-val COMERCIAL = Claims(99, Rol.COMERCIAL, null, true)
-val ADMIN_10 = Claims(1, Rol.ADMIN, 10, true)
-val EMPLEADO_10 = Claims(3, Rol.EMPLEADO, 10, true)
+val ADMIN_MM = Claims(99, Rol.ADMIN, null, true)
+val CLIENTE_10 = Claims(3, Rol.CLIENTE, 10, true)
 
 fun insumoDe(id: Long, activo: Boolean = true, nombre: String = "Insumo $id") =
     Insumo(id = id, clave = "prod_$id", nombre = nombre, descripcion = "Descripción $id", imagenRecurso = null, imagenMediaId = null, activo = activo)

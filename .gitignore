@@ -4,3 +4,4 @@ build/
 *.pem
 .idea/
 .DS_Store
+.superpowers/

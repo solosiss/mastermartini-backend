@@ -1,12 +1,12 @@
 # API de Club Master Martini
 
-Contrato que usará la app (Retrofit). Una sola dirección base (Nginx): `http://<servidor>/`. Cada servicio cuelga de un prefijo: `/usuarios`, `/catalogo`, `/pedidos`.
+Contrato que usará la app (Retrofit). Una sola dirección base (Nginx): `http://<servidor>/`. Cada servicio cuelga de un prefijo: `/usuarios`, `/catalogo`, `/pedidos`, `/videos`.
 
 ## Reglas generales
 
 - **Autenticación:** `Authorization: Bearer <token>` en todo salvo las rutas marcadas *pública*. El token dura 4 horas.
-- **Roles:** `ADMIN` (dueño del negocio), `ENCARGADO`, `EMPLEADO`, `COMERCIAL` (Master Martini, sin negocio).
-- **Alcance:** los datos de un negocio solo los ve ese negocio. Un recurso de otro negocio responde `404`, igual que si no existiera. El `COMERCIAL` ve todos.
+- **Roles:** solo dos. `ADMIN` = Master Martini (sin negocio, entra por `acceso: MASTER_MARTINI`); `CLIENTE` = cualquier negocio registrado (entra por `acceso: NEGOCIO`).
+- **Alcance:** los datos de un negocio solo los ve ese negocio. Un recurso de otro negocio responde `404`, igual que si no existiera. El `ADMIN` ve todos.
 - **Errores:** siempre JSON `{"codigo": "...", "mensaje": "..."}`.
 
 | HTTP | Cuándo |
@@ -22,7 +22,7 @@ Contrato que usará la app (Retrofit). Una sola dirección base (Nginx): `http:/
 Las respuestas de login y registro:
 
 ```json
-{ "token": "eyJ...", "rol": "ADMIN", "negocioId": 3, "verificado": false, "nombre": "Ana" }
+{ "token": "eyJ...", "rol": "CLIENTE", "negocioId": 3, "verificado": false, "nombre": "Ana" }
 ```
 
 ## Usuarios (`/usuarios`)
@@ -30,21 +30,16 @@ Las respuestas de login y registro:
 | Método y ruta | Rol | Cuerpo | Respuesta |
 |---|---|---|---|
 | `POST /auth/registro-negocio` | pública | `nombreNegocio, rut, rubro, direccion, telefono, numEmpleados (≥1), nombreAdmin, email, password (≥6)` | 201 sesión. Crea el negocio (sin verificar) y su primer ADMIN |
-| `POST /auth/login` | pública | `email, password, acceso` (`NEGOCIO` o `MASTER_MARTINI`) | 200 sesión. El `COMERCIAL` solo entra por `MASTER_MARTINI`, el resto solo por `NEGOCIO`; un acceso cruzado da el mismo 401 que una clave mala |
+| `POST /auth/login` | pública | `email, password, acceso` (`NEGOCIO` o `MASTER_MARTINI`) | 200 sesión. El `ADMIN` solo entra por `MASTER_MARTINI` y el `CLIENTE` solo por `NEGOCIO`; un acceso cruzado da el mismo 401 que una clave mala |
 | `POST /auth/renovar` | autenticado | — | 200 sesión nueva con rol y `verificado` actuales |
 | `POST /auth/recuperar` | pública | `email` | 200 `{"codigoDemo": "123456"}` (el código solo aparece con `MODO_DEMO=true`; si el correo no existe responde igual, sin código) |
 | `POST /auth/restablecer` | pública | `email, codigo, nuevaPassword (≥6)` | 204. El código vence a los 15 minutos, sirve una vez y se anula tras 5 intentos fallidos |
 | `GET /perfil` | autenticado | — | `{id, nombre, email, rol, lecturaAumentada, negocio}` |
-| `PUT /perfil` | autenticado | `nombre?, lecturaAumentada?` y, solo ADMIN: `direccion?, telefono?, numEmpleados?` | perfil actualizado |
-| `GET /equipo` | ADMIN | — | miembros activos del negocio |
-| `POST /equipo` | ADMIN | `nombre, email, password, rol` (`ENCARGADO` o `EMPLEADO`) | 201 usuario |
-| `PUT /equipo/{id}` | ADMIN | `nombre?, rol?` | usuario. Un ADMIN no se modifica |
-| `DELETE /equipo/{id}` | ADMIN | — | 204, borrado lógico. Un ADMIN no se borra |
-| `GET /negocios` | COMERCIAL | — | todos los negocios |
-| `PUT /negocios/{id}/verificar` | COMERCIAL | — | negocio verificado |
-| `POST /comerciales` | COMERCIAL | `nombre, email, password` | 201 usuario COMERCIAL |
+| `PUT /perfil` | autenticado | `nombre?, lecturaAumentada?` y, si la cuenta tiene negocio: `direccion?, telefono?, numEmpleados?` | perfil actualizado |
+| `GET /negocios` | ADMIN | — | todos los negocios |
+| `PUT /negocios/{id}/verificar` | ADMIN | — | negocio verificado |
 
-Los cambios de rol, de baja o de verificación se ven en la app al llamar a `/auth/renovar`.
+Ya no hay equipos ni creación de comerciales: cada negocio tiene una cuenta CLIENTE. Las bajas o la verificación se ven en la app al llamar a `/auth/renovar`.
 
 ## Catálogo (`/catalogo`)
 
@@ -52,15 +47,15 @@ Los cambios de rol, de baja o de verificación se ven en la app al llamar a `/au
 |---|---|---|---|
 | `GET /insumos` | autenticado | — | insumos activos `{id, clave, nombre, descripcion, imagenRecurso, imagenMediaId}` |
 | `GET /insumos/{id}` | autenticado | — | un insumo |
-| `POST /insumos` | COMERCIAL | `nombre, descripcion, imagenRecurso?, imagenMediaId?` | 201 insumo (la `clave` se genera del nombre) |
-| `PUT /insumos/{id}` | COMERCIAL | igual | insumo |
-| `DELETE /insumos/{id}` | COMERCIAL | — | 204, borrado lógico |
+| `POST /insumos` | ADMIN | `nombre, descripcion, imagenRecurso?, imagenMediaId?` | 201 insumo (la `clave` se genera del nombre) |
+| `PUT /insumos/{id}` | ADMIN | igual | insumo |
+| `DELETE /insumos/{id}` | ADMIN | — | 204, borrado lógico |
 | `GET /lecciones` | autenticado | — | lecciones con `insumos` y `tieneReceta`, sin la receta |
 | `GET /lecciones/{id}` | autenticado | — | lección con su `receta` (`{ingredientes, pasos}` o `null`) |
-| `POST /lecciones` | COMERCIAL | `titulo, descripcion, categoria, chef, youtubeId, dificultad, recomendadoPara[], insumoIds[]` | 201 lección |
-| `PUT /lecciones/{id}` | COMERCIAL | igual | lección |
-| `DELETE /lecciones/{id}` | COMERCIAL | — | 204. Borra también su receta y el progreso asociado |
-| `PUT /lecciones/{id}/receta` | COMERCIAL | `ingredientes[], pasos[]` (ambas con al menos un elemento, sin líneas vacías) | receta guardada (reemplaza la anterior) |
+| `POST /lecciones` | ADMIN | `titulo, descripcion, categoria, chef, youtubeId?, dificultad, recomendadoPara[], insumoIds[]` | 201 lección |
+| `PUT /lecciones/{id}` | ADMIN | igual | lección |
+| `DELETE /lecciones/{id}` | ADMIN | — | 204. Borra también su receta y el progreso asociado |
+| `PUT /lecciones/{id}/receta` | ADMIN | `ingredientes[], pasos[]` (ambas con al menos un elemento, sin líneas vacías) | receta guardada (reemplaza la anterior) |
 | `GET /progreso` | autenticado | — | `[{leccionId, guardada, completada}]` del usuario; es privado |
 | `PUT /progreso/{leccionId}` | autenticado | `guardada?, completada?` | progreso. Solo cambia lo que se envía |
 
@@ -70,14 +65,14 @@ Los cambios de rol, de baja o de verificación se ven en la app al llamar a `/au
 
 | Método y ruta | Rol | Cuerpo | Respuesta |
 |---|---|---|---|
-| `POST /pedidos` | ADMIN, ENCARGADO | `items: [{insumoId, cantidad}], direccionEnvio, notas?` | 201 pedido. Nace `APROBADO` si lo crea un ADMIN y `PENDIENTE` si lo crea un ENCARGADO |
-| `GET /pedidos` | ADMIN, ENCARGADO (su negocio), COMERCIAL (todos) | — | pedidos, los más nuevos primero |
+| `POST /pedidos` | CLIENTE | `items: [{insumoId, cantidad}], direccionEnvio, notas?` | 201 pedido. Siempre nace `PENDIENTE` |
+| `GET /pedidos` | CLIENTE (su negocio), ADMIN (todos) | — | pedidos, los más nuevos primero |
 | `PUT /pedidos/{id}/aprobar` | ADMIN | — | pedido `APROBADO` (solo desde `PENDIENTE`) |
 | `PUT /pedidos/{id}/rechazar` | ADMIN | — | pedido `RECHAZADO` (solo desde `PENDIENTE`) |
-| `PUT /pedidos/{id}/despachar` | COMERCIAL | — | pedido `DESPACHADO` (solo desde `APROBADO`) |
-| `DELETE /pedidos/{id}` | creador o ADMIN | — | pedido `CANCELADO` (solo desde `PENDIENTE`) |
-| `GET /limite/{negocioId}` | ADMIN, ENCARGADO (su negocio), COMERCIAL | — | `{"maxUnidadesMes": 30}` |
-| `PUT /limite/{negocioId}` | COMERCIAL | `{"maxUnidadesMes": n}` | `{"maxUnidadesMes": n}` |
+| `PUT /pedidos/{id}/despachar` | ADMIN | — | pedido `DESPACHADO` (solo desde `APROBADO`) |
+| `DELETE /pedidos/{id}` | CLIENTE que lo creó | — | pedido `CANCELADO` (solo desde `PENDIENTE`) |
+| `GET /limite/{negocioId}` | CLIENTE (su negocio), ADMIN | — | `{"maxUnidadesMes": 30}` |
+| `PUT /limite/{negocioId}` | ADMIN | `{"maxUnidadesMes": n}` | `{"maxUnidadesMes": n}` |
 
 Reglas de los pedidos: el negocio debe estar verificado; cada insumo lleva de 1 a 10 unidades (si se repite un insumo, se suman y el total sigue siendo ≤ 10); el negocio no puede superar su tope mensual (30 unidades por defecto, mes calendario de Chile), contando los pedidos pendientes, aprobados y despachados; los rechazados y cancelados liberan cupo.
 
@@ -86,3 +81,17 @@ Reglas de los pedidos: el negocio debe estar verificado; cada insumo lleva de 1 
   "creadoEn": "2026-11-21T15:00:00Z", "actualizadoEn": "2026-11-21T15:00:00Z",
   "items": [ { "insumoId": 1, "insumoNombre": "Chocolate Caravella", "cantidad": 2 } ] }
 ```
+
+## Videos (`/videos`)
+
+Los videos viven en el servidor (volumen Docker); MySQL solo guarda sus datos. **Sin límite de tiempo ni de tamaño.** El único freno es el disco: si quedaría menos de `VIDEOS_RESERVA_MB` (2048 por defecto) libres, responde `507 SIN_ESPACIO`.
+
+| Método y ruta | Rol | Cuerpo | Respuesta |
+|---|---|---|---|
+| `POST /videos` | ADMIN | multipart: `leccionId`, `video` (MP4), `miniatura?` (JPEG/PNG) | 201 `{leccionId, duracionSeg, tieneMiniatura}`. 409 `VIDEO_YA_EXISTE` si la lección ya tiene video; 415 `NO_ES_MP4` / `NO_ES_IMAGEN`; 507 `SIN_ESPACIO` |
+| `GET /videos` | autenticado | — | `[{leccionId, duracionSeg, tieneMiniatura}]` |
+| `GET /videos/{leccionId}/archivo` | autenticado | cabecera `Range` opcional | el MP4; con `Range` responde `206` (así adelanta ExoPlayer) |
+| `GET /videos/{leccionId}/miniatura` | autenticado | — | la imagen; 404 si no tiene |
+| `DELETE /videos/{leccionId}` | ADMIN | — | 204, borra la fila y los archivos |
+
+Un video se acepta solo si es un MP4 real (firma `ftyp`); un flujo MPEG-TS con extensión `.mp4` (lo que entrega YouTube por HLS) se rechaza. El nombre en disco es siempre un UUID generado por el servidor. Un video sin enlace de sesión nunca se entrega.

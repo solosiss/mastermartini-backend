@@ -5,9 +5,8 @@ import cl.mastermartini.club.common.Rol
 import cl.mastermartini.club.usuarios.entidades.Negocio
 import cl.mastermartini.club.usuarios.entidades.Usuario
 
-val ADMIN_10 = Claims(1, Rol.ADMIN, 10, true)
-val ENCARGADO_10 = Claims(2, Rol.ENCARGADO, 10, true)
-val COMERCIAL = Claims(99, Rol.COMERCIAL, null, true)
+val CLIENTE_10 = Claims(1, Rol.CLIENTE, 10, true)
+val ADMIN_MM = Claims(99, Rol.ADMIN, null, true)
 
 fun usuarioDe(id: Long, rol: Rol, negocioId: Long? = 10, activo: Boolean = true, nombre: String = "Persona $id") =
     Usuario(id = id, negocioId = negocioId, nombre = nombre, email = "u$id@x.cl", passwordHash = "hash", rol = rol, activo = activo)

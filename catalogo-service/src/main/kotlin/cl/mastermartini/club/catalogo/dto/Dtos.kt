@@ -6,7 +6,7 @@ data class RecetaDto(val ingredientes: List<String>, val pasos: List<String>)
 
 data class LeccionDto(
     val id: Long, val titulo: String, val descripcion: String, val categoria: String, val chef: String,
-    val youtubeId: String, val dificultad: String, val recomendadoPara: List<String>,
+    val youtubeId: String?, val dificultad: String, val recomendadoPara: List<String>,
     val insumos: List<InsumoDto>, val tieneReceta: Boolean, val receta: RecetaDto?
 )
 
@@ -15,7 +15,7 @@ data class InsumoRequest(val nombre: String, val descripcion: String, val imagen
 data class RecetaRequest(val ingredientes: List<String>, val pasos: List<String>)
 
 data class LeccionRequest(
-    val titulo: String, val descripcion: String, val categoria: String, val chef: String, val youtubeId: String,
+    val titulo: String, val descripcion: String, val categoria: String, val chef: String, val youtubeId: String? = null,
     val dificultad: String, val recomendadoPara: List<String>, val insumoIds: List<Long>
 )
 

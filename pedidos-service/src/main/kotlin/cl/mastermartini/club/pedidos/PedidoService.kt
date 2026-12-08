@@ -34,7 +34,7 @@ class PedidoService(
     private val clock: Clock
 ) {
     fun crear(c: Claims, token: String, req: CrearPedidoRequest): PedidoDto {
-        if (c.rol != Rol.ADMIN && c.rol != Rol.ENCARGADO) throw sinPermiso()
+        if (c.rol != Rol.CLIENTE) throw sinPermiso()
         if (!c.verificado) throw ApiException(HttpStatus.FORBIDDEN, "NEGOCIO_NO_VERIFICADO", "Tu negocio aún no está verificado por Master Martini.")
         val negocioId = c.negocioId!!
         if (req.items.isEmpty()) throw invalido("DATOS_INVALIDOS", "El pedido necesita al menos un insumo.")
@@ -65,7 +65,7 @@ class PedidoService(
         return pedidos.save(
             Pedido(
                 negocioId = negocioId, usuarioId = c.usuarioId,
-                estado = if (c.rol == Rol.ADMIN) EstadoPedido.APROBADO else EstadoPedido.PENDIENTE,
+                estado = EstadoPedido.PENDIENTE,
                 notas = req.notas?.trim().orEmpty(), direccionEnvio = req.direccionEnvio.trim(),
                 creadoEn = ahora, actualizadoEn = ahora, items = items.toMutableList()
             )
@@ -74,20 +74,19 @@ class PedidoService(
 
     @Transactional(readOnly = true)
     fun listar(c: Claims): List<PedidoDto> = when (c.rol) {
-        Rol.COMERCIAL -> pedidos.findAllByOrderByCreadoEnDesc()
-        Rol.ADMIN, Rol.ENCARGADO -> pedidos.findByNegocioIdOrderByCreadoEnDesc(c.negocioId!!)
-        Rol.EMPLEADO -> throw sinPermiso()
+        Rol.ADMIN -> pedidos.findAllByOrderByCreadoEnDesc()
+        Rol.CLIENTE -> pedidos.findByNegocioIdOrderByCreadoEnDesc(c.negocioId!!)
     }.map { it.aDto() }
 
     fun aprobar(c: Claims, id: Long) = cambiar(c, id, Rol.ADMIN, EstadoPedido.PENDIENTE, EstadoPedido.APROBADO)
     fun rechazar(c: Claims, id: Long) = cambiar(c, id, Rol.ADMIN, EstadoPedido.PENDIENTE, EstadoPedido.RECHAZADO)
-    fun despachar(c: Claims, id: Long) = cambiar(c, id, Rol.COMERCIAL, EstadoPedido.APROBADO, EstadoPedido.DESPACHADO)
+    fun despachar(c: Claims, id: Long) = cambiar(c, id, Rol.ADMIN, EstadoPedido.APROBADO, EstadoPedido.DESPACHADO)
 
     fun cancelar(c: Claims, id: Long): PedidoDto {
-        if (c.rol != Rol.ADMIN && c.rol != Rol.ENCARGADO) throw sinPermiso()
+        if (c.rol != Rol.CLIENTE) throw sinPermiso()
         val p = buscar(c, id)
         if (p.estado != EstadoPedido.PENDIENTE) throw estadoInvalido(p.estado)
-        if (c.rol != Rol.ADMIN && p.usuarioId != c.usuarioId) throw sinPermiso()
+        if (p.usuarioId != c.usuarioId) throw sinPermiso()
         return guardar(p, EstadoPedido.CANCELADO)
     }
 
@@ -104,10 +103,10 @@ class PedidoService(
         return pedidos.save(p).aDto()
     }
 
-    /** Un pedido de otro negocio responde como si no existiera; solo el COMERCIAL ve todos. */
+    /** Un pedido de otro negocio responde como si no existiera; solo el ADMIN ve todos. */
     private fun buscar(c: Claims, id: Long): Pedido {
         val p = pedidos.findById(id).orElse(null)
-        if (p == null || (c.rol != Rol.COMERCIAL && p.negocioId != c.negocioId)) throw noEncontrado()
+        if (p == null || (c.rol != Rol.ADMIN && p.negocioId != c.negocioId)) throw noEncontrado()
         return p
     }
 

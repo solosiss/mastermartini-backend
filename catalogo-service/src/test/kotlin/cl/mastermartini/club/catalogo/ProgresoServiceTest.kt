@@ -22,7 +22,7 @@ class ProgresoServiceTest {
     @Test
     fun progreso_esPrivadoPorUsuario() {
         every { progresos.findByUsuarioId(3) } returns listOf(Progreso(id = 1, usuarioId = 3, leccionId = 5, guardada = true))
-        val lista = servicio.listar(EMPLEADO_10)
+        val lista = servicio.listar(CLIENTE_10)
         assertEquals(listOf(5L), lista.map { it.leccionId })
         verify(exactly = 0) { progresos.findByUsuarioId(neq(3)) }
     }
@@ -33,7 +33,7 @@ class ProgresoServiceTest {
         every { lecciones.existsById(5) } returns true
         every { progresos.findByUsuarioIdAndLeccionId(3, 5) } returns null
         every { progresos.save(capture(guardado)) } answers { guardado.captured }
-        val dto = servicio.actualizar(EMPLEADO_10, 5, ProgresoRequest(guardada = true, completada = null))
+        val dto = servicio.actualizar(CLIENTE_10, 5, ProgresoRequest(guardada = true, completada = null))
         assertEquals(3L, guardado.captured.usuarioId)
         assertTrue(dto.guardada)
         assertEquals(false, dto.completada)
@@ -45,7 +45,7 @@ class ProgresoServiceTest {
         every { lecciones.existsById(5) } returns true
         every { progresos.findByUsuarioIdAndLeccionId(3, 5) } returns p
         every { progresos.save(any()) } answers { firstArg() }
-        servicio.actualizar(EMPLEADO_10, 5, ProgresoRequest(guardada = null, completada = true))
+        servicio.actualizar(CLIENTE_10, 5, ProgresoRequest(guardada = null, completada = true))
         assertTrue(p.guardada)
         assertTrue(p.completada)
     }
@@ -53,6 +53,6 @@ class ProgresoServiceTest {
     @Test
     fun progreso_leccionInexistente_da404() {
         every { lecciones.existsById(77) } returns false
-        assertEquals(404, assertThrows<ApiException> { servicio.actualizar(EMPLEADO_10, 77, ProgresoRequest(true, null)) }.status.value())
+        assertEquals(404, assertThrows<ApiException> { servicio.actualizar(CLIENTE_10, 77, ProgresoRequest(true, null)) }.status.value())
     }
 }

@@ -80,11 +80,11 @@ class AuthServiceTest {
 
         assertFalse(negocioGuardado.captured.verificado)
         assertEquals(3, negocioGuardado.captured.numEmpleados)
-        assertEquals(Rol.ADMIN, usuarioGuardado.captured.rol)
+        assertEquals(Rol.CLIENTE, usuarioGuardado.captured.rol)
         assertEquals(10L, usuarioGuardado.captured.negocioId)
         assertNotEquals("secreto1", usuarioGuardado.captured.passwordHash)
         assertTrue(encoder.matches("secreto1", usuarioGuardado.captured.passwordHash))
-        assertEquals(Claims(20, Rol.ADMIN, 10, false), jwt.validar(r.token))
+        assertEquals(Claims(20, Rol.CLIENTE, 10, false), jwt.validar(r.token))
     }
 
     @Test
@@ -113,22 +113,22 @@ class AuthServiceTest {
 
     @Test
     fun login_valido_devuelveTokenConClaimsDelNegocio() {
-        stubUsuario(usuario(Rol.ENCARGADO, 10), negocio(verificado = true))
+        stubUsuario(usuario(Rol.CLIENTE, 10), negocio(verificado = true))
         val r = servicio().login(LoginRequest("A@x.cl ", "secreto1", Acceso.NEGOCIO))
-        assertEquals(Claims(20, Rol.ENCARGADO, 10, true), jwt.validar(r.token))
-        assertEquals(Rol.ENCARGADO, r.rol)
+        assertEquals(Claims(20, Rol.CLIENTE, 10, true), jwt.validar(r.token))
+        assertEquals(Rol.CLIENTE, r.rol)
     }
 
     @Test
-    fun login_comercialPorMasterMartini_tieneNegocioNuloYVerificadoVerdadero() {
-        stubUsuario(usuario(Rol.COMERCIAL, null))
+    fun login_adminPorMasterMartini_tieneNegocioNuloYVerificadoVerdadero() {
+        stubUsuario(usuario(Rol.ADMIN, null))
         val r = servicio().login(LoginRequest("a@x.cl", "secreto1", Acceso.MASTER_MARTINI))
-        assertEquals(Claims(20, Rol.COMERCIAL, null, true), jwt.validar(r.token))
+        assertEquals(Claims(20, Rol.ADMIN, null, true), jwt.validar(r.token))
     }
 
     @Test
     fun login_claveIncorrecta_daCredencialesInvalidas() {
-        stubUsuario(usuario(Rol.ADMIN, 10), negocio(true))
+        stubUsuario(usuario(Rol.CLIENTE, 10), negocio(true))
         credencialesInvalidas { servicio().login(LoginRequest("a@x.cl", "otra-clave", Acceso.NEGOCIO)) }
     }
 
@@ -140,38 +140,38 @@ class AuthServiceTest {
 
     @Test
     fun login_accesoNegocioConUsuarioComercial_daElMismoErrorQueClaveIncorrecta() {
-        stubUsuario(usuario(Rol.COMERCIAL, null))
+        stubUsuario(usuario(Rol.ADMIN, null))
         credencialesInvalidas { servicio().login(LoginRequest("a@x.cl", "secreto1", Acceso.NEGOCIO)) }
     }
 
     @Test
     fun login_accesoMasterMartiniConUsuarioAdmin_daElMismoError() {
-        stubUsuario(usuario(Rol.ADMIN, 10), negocio(true))
+        stubUsuario(usuario(Rol.CLIENTE, 10), negocio(true))
         credencialesInvalidas { servicio().login(LoginRequest("a@x.cl", "secreto1", Acceso.MASTER_MARTINI)) }
     }
 
     @Test
     fun login_usuarioInactivo_seRechaza() {
-        stubUsuario(usuario(Rol.ADMIN, 10, activo = false), negocio(true))
+        stubUsuario(usuario(Rol.CLIENTE, 10, activo = false), negocio(true))
         credencialesInvalidas { servicio().login(LoginRequest("a@x.cl", "secreto1", Acceso.NEGOCIO)) }
     }
 
     @Test
     fun renovar_devuelveClaimsActualesDelUsuario() {
-        stubUsuario(usuario(Rol.ADMIN, 10), negocio(verificado = true))
-        assertEquals(Claims(20, Rol.ADMIN, 10, true), jwt.validar(servicio().renovar(20).token))
+        stubUsuario(usuario(Rol.CLIENTE, 10), negocio(verificado = true))
+        assertEquals(Claims(20, Rol.CLIENTE, 10, true), jwt.validar(servicio().renovar(20).token))
     }
 
     @Test
     fun renovar_usuarioInactivo_seRechaza() {
-        stubUsuario(usuario(Rol.ADMIN, 10, activo = false), negocio(true))
+        stubUsuario(usuario(Rol.CLIENTE, 10, activo = false), negocio(true))
         credencialesInvalidas { servicio().renovar(20) }
     }
 
     @Test
     fun recuperar_generaCodigoDe6DigitosQueVenceEn15Min() {
         val guardado = slot<ResetCodigo>()
-        stubUsuario(usuario(Rol.ADMIN, 10))
+        stubUsuario(usuario(Rol.CLIENTE, 10))
         every { resets.save(capture(guardado)) } answers { guardado.captured }
 
         val codigo = servicio(modoDemo = true).recuperar("A@x.cl").codigoDemo
@@ -185,7 +185,7 @@ class AuthServiceTest {
 
     @Test
     fun recuperar_enModoNoDemo_noDevuelveElCodigo() {
-        stubUsuario(usuario(Rol.ADMIN, 10))
+        stubUsuario(usuario(Rol.CLIENTE, 10))
         every { resets.save(any()) } answers { firstArg() }
         assertNull(servicio(modoDemo = false).recuperar("a@x.cl").codigoDemo)
         verify(exactly = 1) { resets.save(any()) }
@@ -203,7 +203,7 @@ class AuthServiceTest {
 
     @Test
     fun restablecer_codigoUsadoOVencido_seRechaza() {
-        stubUsuario(usuario(Rol.ADMIN, 10))
+        stubUsuario(usuario(Rol.CLIENTE, 10))
         every { resets.findFirstByUsuarioIdAndUsadoFalseOrderByExpiraEnDesc(20) } returns reset("123456", ahora.minusSeconds(1))
         assertEquals("CODIGO_INVALIDO", assertThrows<ApiException> { servicio().restablecer("a@x.cl", "123456", "nueva123") }.codigo)
 
@@ -213,7 +213,7 @@ class AuthServiceTest {
 
     @Test
     fun restablecer_codigoIncorrecto_seRechaza() {
-        stubUsuario(usuario(Rol.ADMIN, 10))
+        stubUsuario(usuario(Rol.CLIENTE, 10))
         every { resets.findFirstByUsuarioIdAndUsadoFalseOrderByExpiraEnDesc(20) } returns reset("123456", ahora.plusSeconds(60))
         every { resets.save(any()) } answers { firstArg() }
         assertEquals("CODIGO_INVALIDO", assertThrows<ApiException> { servicio().restablecer("a@x.cl", "654321", "nueva123") }.codigo)
@@ -222,7 +222,7 @@ class AuthServiceTest {
     @Test
     fun restablecer_cincoIntentosFallidos_invalidanElCodigoAunqueDespuesSeaCorrecto() {
         val r = reset("123456", ahora.plusSeconds(60))
-        stubUsuario(usuario(Rol.ADMIN, 10))
+        stubUsuario(usuario(Rol.CLIENTE, 10))
         every { resets.findFirstByUsuarioIdAndUsadoFalseOrderByExpiraEnDesc(20) } answers { if (r.usado) null else r }
         every { resets.save(any()) } answers { firstArg() }
         repeat(5) { assertThrows<ApiException> { servicio().restablecer("a@x.cl", "000000", "nueva123") } }
@@ -232,7 +232,7 @@ class AuthServiceTest {
 
     @Test
     fun restablecer_codigoValido_cambiaPasswordYMarcaUsado() {
-        val u = usuario(Rol.ADMIN, 10)
+        val u = usuario(Rol.CLIENTE, 10)
         val r = reset("123456", ahora.plusSeconds(60))
         stubUsuario(u)
         every { resets.findFirstByUsuarioIdAndUsadoFalseOrderByExpiraEnDesc(20) } returns r
@@ -248,5 +248,17 @@ class AuthServiceTest {
     @Test
     fun restablecer_passwordNuevaCorta_seRechaza() {
         assertEquals(400, assertThrows<ApiException> { servicio().restablecer("a@x.cl", "123456", "123") }.status.value())
+    }
+
+    @Test
+    fun login_clientePorMasterMartini_daElMismoCredencialesInvalidas() {
+        stubUsuario(usuario(Rol.CLIENTE, 10), negocio(true))
+        credencialesInvalidas { servicio().login(LoginRequest("a@x.cl", "secreto1", Acceso.MASTER_MARTINI)) }
+    }
+
+    @Test
+    fun login_adminPorNegocio_daElMismoCredencialesInvalidas() {
+        stubUsuario(usuario(Rol.ADMIN, null))
+        credencialesInvalidas { servicio().login(LoginRequest("a@x.cl", "secreto1", Acceso.NEGOCIO)) }
     }
 }

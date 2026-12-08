@@ -14,6 +14,7 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verifyOrder
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.util.Optional
@@ -30,7 +31,7 @@ class LeccionAdminServiceTest {
 
     @Test
     fun leccion_crear_porNoComercial_da403() {
-        assertEquals(403, assertThrows<ApiException> { servicio.crear(ADMIN_10, req()) }.status.value())
+        assertEquals(403, assertThrows<ApiException> { servicio.crear(CLIENTE_10, req()) }.status.value())
     }
 
     @Test
@@ -38,7 +39,7 @@ class LeccionAdminServiceTest {
         val guardada = slot<Leccion>()
         every { insumos.findAllById(listOf(1L, 2L)) } returns listOf(insumoDe(1), insumoDe(2))
         every { lecciones.save(capture(guardada)) } answers { guardada.captured.also { it.id = 11 } }
-        val dto = servicio.crear(COMERCIAL, req())
+        val dto = servicio.crear(ADMIN_MM, req())
         assertEquals("GELATERIA,RETAIL", guardada.captured.recomendadoPara)
         assertEquals(setOf(1L, 2L), guardada.captured.insumos.map { it.id }.toSet())
         assertEquals(11L, dto.id)
@@ -47,7 +48,7 @@ class LeccionAdminServiceTest {
     @Test
     fun leccion_crear_conInsumoInexistente_da422() {
         every { insumos.findAllById(listOf(1L, 2L)) } returns listOf(insumoDe(1))
-        assertEquals(422, assertThrows<ApiException> { servicio.crear(COMERCIAL, req()) }.status.value())
+        assertEquals(422, assertThrows<ApiException> { servicio.crear(ADMIN_MM, req()) }.status.value())
     }
 
     @Test
@@ -58,9 +59,9 @@ class LeccionAdminServiceTest {
         every { recetas.findById(1) } returns Optional.empty()
         every { insumos.findAllById(listOf(1L, 2L)) } returns listOf(insumoDe(1), insumoDe(2))
         every { lecciones.save(any()) } answers { firstArg() }
-        servicio.actualizar(COMERCIAL, 1, req())
+        servicio.actualizar(ADMIN_MM, 1, req())
         assertEquals("Nueva lección", l.titulo)
-        assertEquals(404, assertThrows<ApiException> { servicio.actualizar(COMERCIAL, 9, req()) }.status.value())
+        assertEquals(404, assertThrows<ApiException> { servicio.actualizar(ADMIN_MM, 9, req()) }.status.value())
     }
 
     @Test
@@ -70,7 +71,22 @@ class LeccionAdminServiceTest {
         every { recetas.deleteById(1) } just Runs
         every { progresos.deleteByLeccionId(1) } just Runs
         every { lecciones.deleteById(1) } just Runs
-        servicio.borrar(COMERCIAL, 1)
+        servicio.borrar(ADMIN_MM, 1)
         verifyOrder { recetas.deleteById(1); progresos.deleteByLeccionId(1); lecciones.deleteById(1) }
+    }
+
+    @Test
+    fun leccion_crear_sinYoutube_seGuardaConYoutubeNulo() {
+        val guardada = slot<Leccion>()
+        every { insumos.findAllById(listOf(1L, 2L)) } returns listOf(insumoDe(1), insumoDe(2))
+        every { lecciones.save(capture(guardada)) } answers { guardada.captured.also { it.id = 12 } }
+        val dto = servicio.crear(ADMIN_MM, req().copy(youtubeId = null))
+        assertNull(guardada.captured.youtubeId)
+        assertNull(dto.youtubeId)
+    }
+
+    @Test
+    fun leccion_crear_clienteNoPuede_da403() {
+        assertEquals(403, assertThrows<ApiException> { servicio.crear(CLIENTE_10, req()) }.status.value())
     }
 }

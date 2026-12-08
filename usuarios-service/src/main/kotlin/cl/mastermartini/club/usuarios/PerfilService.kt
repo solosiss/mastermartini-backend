@@ -2,7 +2,6 @@ package cl.mastermartini.club.usuarios
 
 import cl.mastermartini.club.common.ApiException
 import cl.mastermartini.club.common.Claims
-import cl.mastermartini.club.common.Rol
 import cl.mastermartini.club.usuarios.dto.ActualizarPerfilRequest
 import cl.mastermartini.club.usuarios.dto.PerfilDto
 import cl.mastermartini.club.usuarios.repos.NegocioRepository
@@ -23,7 +22,7 @@ class PerfilService(private val usuarios: UsuarioRepository, private val negocio
         val u = usuarios.findById(c.usuarioId).orElseThrow { noEncontrado() }
         val tocaElNegocio = req.direccion != null || req.telefono != null || req.numEmpleados != null
         if (tocaElNegocio) {
-            if (u.rol != Rol.ADMIN) throw ApiException(HttpStatus.FORBIDDEN, "SIN_PERMISO", "Solo el administrador edita los datos del negocio.")
+            if (u.negocioId == null) throw ApiException(HttpStatus.FORBIDDEN, "SIN_PERMISO", "Esta cuenta no tiene un negocio que editar.")
             if ((req.numEmpleados ?: 1) < 1) throw datosInvalidos("Indica cuántas personas trabajan en tu negocio.")
             val n = negocios.findById(u.negocioId!!).orElseThrow { noEncontrado() }
             req.direccion?.takeIf { it.isNotBlank() }?.let { n.direccion = it.trim() }

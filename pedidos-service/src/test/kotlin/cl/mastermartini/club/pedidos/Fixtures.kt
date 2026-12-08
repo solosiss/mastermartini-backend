@@ -7,13 +7,11 @@ import cl.mastermartini.club.pedidos.entidades.Pedido
 import cl.mastermartini.club.pedidos.entidades.PedidoItem
 import java.time.Instant
 
-val ADMIN_10 = Claims(1, Rol.ADMIN, 10, true)
-val ENCARGADO_10 = Claims(2, Rol.ENCARGADO, 10, true)
-val ENCARGADO_SIN_VERIFICAR = Claims(2, Rol.ENCARGADO, 10, false)
-val EMPLEADO_10 = Claims(3, Rol.EMPLEADO, 10, true)
-val OTRO_ENCARGADO_10 = Claims(4, Rol.ENCARGADO, 10, true)
-val ADMIN_11 = Claims(50, Rol.ADMIN, 11, true)
-val COMERCIAL = Claims(99, Rol.COMERCIAL, null, true)
+val CLIENTE_10 = Claims(2, Rol.CLIENTE, 10, true) // id 2 = autor por defecto de pedidoDe()
+val CLIENTE_SIN_VERIFICAR = Claims(2, Rol.CLIENTE, 10, false)
+val OTRO_CLIENTE_10 = Claims(4, Rol.CLIENTE, 10, true)
+val CLIENTE_11 = Claims(50, Rol.CLIENTE, 11, true)
+val ADMIN_MM = Claims(99, Rol.ADMIN, null, true)
 
 fun pedidoDe(id: Long, estado: EstadoPedido, negocioId: Long = 10, usuarioId: Long = 2) = Pedido(
     id = id, negocioId = negocioId, usuarioId = usuarioId, estado = estado, notas = "", direccionEnvio = "Calle 1",

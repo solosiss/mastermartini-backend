@@ -7,6 +7,9 @@ import java.time.Duration
 import java.util.Date
 import javax.crypto.SecretKey
 
+/** Marca del esquema de roles actual. Los tokens emitidos antes del cambio a ADMIN/CLIENTE no la llevan y se rechazan. */
+private const val ESQUEMA = 2
+
 class JwtService(
     secret: String,
     private val ttl: Duration = Duration.ofHours(4),
@@ -24,6 +27,7 @@ class JwtService(
         val ahora = clock.instant()
         return Jwts.builder()
             .subject(claims.usuarioId.toString())
+            .claim("esq", ESQUEMA)
             .claim("rol", claims.rol.name)
             .claim("negocioId", claims.negocioId)
             .claim("verificado", claims.verificado)
@@ -37,7 +41,8 @@ class JwtService(
     fun validar(token: String): Claims? = try {
         val p = Jwts.parser().verifyWith(key).clock { Date.from(clock.instant()) }.build()
             .parseSignedClaims(token).payload
-        Claims(
+        if ((p["esq"] as? Number)?.toInt() != ESQUEMA) null
+        else Claims(
             usuarioId = p.subject.toLong(),
             rol = Rol.valueOf(p["rol"] as String),
             negocioId = (p["negocioId"] as Number?)?.toLong(),

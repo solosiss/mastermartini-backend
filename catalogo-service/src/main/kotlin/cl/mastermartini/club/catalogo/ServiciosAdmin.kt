@@ -28,15 +28,15 @@ class LeccionAdminService(
     private val progresos: ProgresoRepository
 ) {
     fun crear(c: Claims, req: LeccionRequest): LeccionDto {
-        exigirComercial(c)
+        exigirAdmin(c)
         validar(req)
-        val l = Leccion(titulo = "", descripcion = "", categoria = "", chef = "", youtubeId = "", dificultad = "", recomendadoPara = "")
+        val l = Leccion(titulo = "", descripcion = "", categoria = "", chef = "", youtubeId = null, dificultad = "", recomendadoPara = "")
         aplicar(l, req)
         return lecciones.save(l).aDto(tieneReceta = false, receta = null)
     }
 
     fun actualizar(c: Claims, id: Long, req: LeccionRequest): LeccionDto {
-        exigirComercial(c)
+        exigirAdmin(c)
         validar(req)
         val l = lecciones.findById(id).orElseThrow { noEncontrado() }
         aplicar(l, req)
@@ -45,7 +45,7 @@ class LeccionAdminService(
     }
 
     fun borrar(c: Claims, id: Long) {
-        exigirComercial(c)
+        exigirAdmin(c)
         if (!lecciones.existsById(id)) throw noEncontrado()
         if (recetas.existsById(id)) recetas.deleteById(id)
         progresos.deleteByLeccionId(id)
@@ -53,7 +53,7 @@ class LeccionAdminService(
     }
 
     private fun validar(req: LeccionRequest) {
-        if (listOf(req.titulo, req.descripcion, req.categoria, req.chef, req.youtubeId, req.dificultad).any { it.isBlank() })
+        if (listOf(req.titulo, req.descripcion, req.categoria, req.chef, req.dificultad).any { it.isBlank() })
             throw datosInvalidos("Todos los campos de la lección son obligatorios.")
     }
 
@@ -62,7 +62,7 @@ class LeccionAdminService(
         val encontrados = insumos.findAllById(ids).toList()
         if (encontrados.size != ids.size) throw ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INSUMO_INEXISTENTE", "Algún insumo de la lección no existe.")
         l.titulo = req.titulo.trim(); l.descripcion = req.descripcion.trim(); l.categoria = req.categoria.trim()
-        l.chef = req.chef.trim(); l.youtubeId = req.youtubeId.trim(); l.dificultad = req.dificultad.trim()
+        l.chef = req.chef.trim(); l.youtubeId = req.youtubeId?.trim()?.takeIf { it.isNotEmpty() }; l.dificultad = req.dificultad.trim()
         l.recomendadoPara = req.recomendadoPara.joinToString(",")
         l.insumos = encontrados.toMutableSet()
     }
@@ -72,7 +72,7 @@ class LeccionAdminService(
 @Transactional
 class RecetaService(private val lecciones: LeccionRepository, private val recetas: RecetaRepository) {
     fun guardar(c: Claims, leccionId: Long, req: RecetaRequest): RecetaDto {
-        exigirComercial(c)
+        exigirAdmin(c)
         val ingredientes = req.ingredientes.map { it.trim() }
         val pasos = req.pasos.map { it.trim() }
         if (ingredientes.isEmpty() || pasos.isEmpty() || ingredientes.any { it.isEmpty() } || pasos.any { it.isEmpty() })

@@ -16,9 +16,9 @@ class NegocioServiceTest {
 
     @Test
     fun negocio_listar_soloComercial() {
-        assertEquals(403, assertThrows<ApiException> { servicio.listar(ADMIN_10) }.status.value())
+        assertEquals(403, assertThrows<ApiException> { servicio.listar(CLIENTE_10) }.status.value())
         every { negocios.findAll() } returns listOf(negocioDe(10), negocioDe(11))
-        assertEquals(listOf(10L, 11L), servicio.listar(COMERCIAL).map { it.id })
+        assertEquals(listOf(10L, 11L), servicio.listar(ADMIN_MM).map { it.id })
     }
 
     @Test
@@ -26,14 +26,14 @@ class NegocioServiceTest {
         val n = negocioDe(10)
         every { negocios.findById(10) } returns Optional.of(n)
         every { negocios.save(any()) } answers { firstArg() }
-        assertTrue(servicio.verificar(COMERCIAL, 10).verificado)
+        assertTrue(servicio.verificar(ADMIN_MM, 10).verificado)
         assertTrue(n.verificado)
     }
 
     @Test
     fun negocio_verificar_soloComercialYNegocioInexistenteDa404() {
-        assertEquals(403, assertThrows<ApiException> { servicio.verificar(ADMIN_10, 10) }.status.value())
+        assertEquals(403, assertThrows<ApiException> { servicio.verificar(CLIENTE_10, 10) }.status.value())
         every { negocios.findById(55) } returns Optional.empty()
-        assertEquals(404, assertThrows<ApiException> { servicio.verificar(COMERCIAL, 55) }.status.value())
+        assertEquals(404, assertThrows<ApiException> { servicio.verificar(ADMIN_MM, 55) }.status.value())
     }
 }

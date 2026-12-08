@@ -23,7 +23,7 @@ class LimiteService(private val limites: LimiteNegocioRepository) {
         limites.findById(negocioId).orElseGet { limites.save(LimiteNegocio(negocioId, LIMITE_POR_DEFECTO)) }.maxUnidadesMes
 
     fun fijar(c: Claims, negocioId: Long, max: Int): Int {
-        if (c.rol != Rol.COMERCIAL) throw sinPermiso()
+        if (c.rol != Rol.ADMIN) throw sinPermiso()
         if (max < 0) throw ApiException(HttpStatus.BAD_REQUEST, "DATOS_INVALIDOS", "El tope no puede ser negativo.")
         val fila = limites.findById(negocioId).orElse(LimiteNegocio(negocioId, max))
         fila.maxUnidadesMes = max
@@ -32,9 +32,8 @@ class LimiteService(private val limites: LimiteNegocioRepository) {
 
     fun consultar(c: Claims, negocioId: Long): Int {
         when (c.rol) {
-            Rol.COMERCIAL -> Unit
-            Rol.ADMIN, Rol.ENCARGADO -> if (negocioId != c.negocioId) throw noEncontrado()
-            Rol.EMPLEADO -> throw sinPermiso()
+            Rol.ADMIN -> Unit
+            Rol.CLIENTE -> if (negocioId != c.negocioId) throw noEncontrado()
         }
         return obtener(negocioId)
     }

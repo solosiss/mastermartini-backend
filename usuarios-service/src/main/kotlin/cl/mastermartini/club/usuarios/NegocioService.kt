@@ -9,12 +9,12 @@ import org.springframework.stereotype.Service
 @Service
 class NegocioService(private val negocios: NegocioRepository) {
     fun listar(c: Claims): List<NegocioDto> {
-        exigirRol(c, Rol.COMERCIAL)
+        exigirRol(c, Rol.ADMIN)
         return negocios.findAll().map { it.aDto() }
     }
 
     fun verificar(c: Claims, id: Long): NegocioDto {
-        exigirRol(c, Rol.COMERCIAL)
+        exigirRol(c, Rol.ADMIN)
         val n = negocios.findById(id).orElseThrow { noEncontrado() }
         n.verificado = true
         return negocios.save(n).aDto()

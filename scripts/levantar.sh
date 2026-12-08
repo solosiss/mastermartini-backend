@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 
 [ -f .env ] || { echo "Falta .env: créalo con  bash scripts/crear-env.sh"; exit 1; }
 # Se niega a arrancar con claves vacías o de ejemplo
-for v in JWT_SECRET MYSQL_ROOT_PASSWORD MYSQL_USUARIOS_PASSWORD MYSQL_CATALOGO_PASSWORD MYSQL_PEDIDOS_PASSWORD COMERCIAL_EMAIL COMERCIAL_PASSWORD; do
+for v in JWT_SECRET MYSQL_ROOT_PASSWORD MYSQL_USUARIOS_PASSWORD MYSQL_CATALOGO_PASSWORD MYSQL_PEDIDOS_PASSWORD MYSQL_VIDEOS_PASSWORD ADMIN_EMAIL ADMIN_PASSWORD; do
   valor="$(grep "^$v=" .env | cut -d= -f2-)"
   case "$valor" in ""|cambia*) echo "Falta definir $v en .env (vacío o de ejemplo)."; exit 1 ;; esac
 done

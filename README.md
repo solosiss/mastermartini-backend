@@ -7,14 +7,15 @@ App Android (Retrofit)
         │  http
      Nginx :80 ──►  /usuarios  → usuarios-service :8081 → usuarios_db
                ──►  /catalogo  → catalogo-service :8082 → catalogo_db
-               ──►  /pedidos   → pedidos-service  :8083 → pedidos_db     (un solo MySQL, 3 bases y 3 usuarios)
+               ──►  /pedidos   → pedidos-service  :8083 → pedidos_db     (un solo MySQL, 4 bases y 4 usuarios)
 ```
 
 | Servicio | Qué hace |
 |---|---|
-| **usuarios** | Negocios, usuarios y roles (`ADMIN`, `ENCARGADO`, `EMPLEADO`, `COMERCIAL`), login, registro, recuperar contraseña, perfil, equipo, verificación de negocios |
+| **usuarios** | Negocios y usuarios con dos roles (`ADMIN` = Master Martini, `CLIENTE` = negocio), login, registro, recuperar contraseña, perfil, verificación de negocios |
 | **catalogo** | Insumos, lecciones, recetas y progreso de cada usuario |
 | **pedidos** | Pedidos de muestra con estados, tope mensual por negocio y validación de insumos contra Catálogo |
+| **videos** | Guarda y entrega los videos propios (archivos en un volumen; MySQL solo guarda sus datos), con `Range` para adelantar. Sin límite de tiempo ni de tamaño: solo frena la reserva de disco |
 
 ## Requisitos
 
@@ -26,13 +27,31 @@ App Android (Retrofit)
 cd mastermartinibackend
 bash scripts/crear-env.sh   # genera .env con claves al azar (no se sube a git)
 bash scripts/levantar.sh    # construye, arranca y espera a que responda: http://localhost
-bash scripts/humo.sh        # prueba de punta a punta (30 comprobaciones); termina con "PRUEBA DE HUMO OK"
+bash scripts/humo.sh        # prueba de punta a punta; termina con "PRUEBA DE HUMO OK"
 ```
 
-- El primer **comercial** (usuario de Master Martini) se crea al arrancar con `COMERCIAL_EMAIL` y `COMERCIAL_PASSWORD` del `.env`. Entra por el acceso "Master Martini" de la app (`acceso: MASTER_MARTINI`).
-- Los negocios se registran con `POST /usuarios/auth/registro-negocio`; quedan **sin verificar** hasta que un comercial los verifique, y mientras tanto no pueden pedir muestras.
+- El **ADMIN** (Master Martini) se crea al arrancar con `ADMIN_EMAIL` y `ADMIN_PASSWORD` del `.env`. Entra por el acceso "Master Martini" de la app (`acceso: MASTER_MARTINI`). Los negocios son `CLIENTE` y entran por `acceso: NEGOCIO`.
+- Los negocios se registran con `POST /usuarios/auth/registro-negocio`; quedan **sin verificar** hasta que el ADMIN los verifique, y mientras tanto no pueden pedir muestras.
 - `MODO_DEMO=true` hace que "recuperar contraseña" devuelva el código en la respuesta (no hay correo). En producción déjalo en `false`.
 - El archivo `docker/mysql/init/01-crear-bases.sh` necesita permiso de ejecución (`chmod +x`); git lo conserva al clonar, y `levantar.sh` lo repone si falta.
+
+## Videos
+
+```bash
+bash scripts/cargar-videos.sh ~/Desktop/desarrollo\ movil/videos     # sube 01-*.mp4 a la 1.ª lección, 02-*.mp4 a la 2.ª...
+```
+
+- Los archivos se guardan en el volumen Docker `videos_data` (`/data/videos`), con nombre UUID. Si se borra el volumen o se termina la instancia, **se pierden**: conserva los originales aparte.
+- `VIDEOS_RESERVA_MB` (2048 por defecto): una subida se aborta con 507 si dejaría menos disco libre que eso. El disco es compartido con MySQL.
+- Una subida ocupa el disco dos veces un momento (Tomcat guarda un temporal y luego se copia al volumen); la reserva lo cubre.
+
+## Actualizar un servidor que ya tenía datos (cambio a ADMIN/CLIENTE y videos)
+
+1. **Cambia `JWT_SECRET`** en el `.env` (todas las sesiones se cierran). El servidor además rechaza ya los tokens emitidos antes del cambio de roles.
+2. Añade al `.env`: `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `MYSQL_VIDEOS_PASSWORD` y `VIDEOS_RESERVA_MB` (puedes reutilizar los valores de `COMERCIAL_*`; ese usuario pasa a ADMIN).
+3. Crea la base de videos **una vez** (el script de inicio de MySQL solo corre con el volumen vacío): `bash scripts/crear-videos-db.sh`.
+4. `COMPOSE_PARALLEL_LIMIT=1 docker compose build && docker compose up -d`. **No uses `down -v`**: borra todos los datos.
+5. La migración de usuarios renombra los roles: ADMIN, ENCARGADO y EMPLEADO pasan a CLIENTE, y COMERCIAL a ADMIN.
 
 ## Pruebas y cobertura
 
@@ -81,6 +100,6 @@ HeidiSQL (solo Windows) y DBeaver (Mac, Windows, Linux) permiten configurar el t
 - Ningún secreto va en el repositorio: `.env`, la clave `.pem` y las credenciales de AWS quedan fuera (`.gitignore`).
 - La API usa **http**, no https. La app bloquea `http` por defecto y necesita una excepción de seguridad de red solo para ese servidor (va en el diseño de la app).
 - Los tokens duran 4 horas y no hay refresh. Quien se da de baja o cambia de rol sigue valiendo hasta que su token venza; la app llama a `/auth/renovar` al abrirse.
-- El tope mensual por defecto (30 unidades) es un valor inventado y está fijo en el código (`LIMITE_POR_DEFECTO`); el comercial puede cambiarlo por negocio con `PUT /limite/{negocioId}`.
+- El tope mensual por defecto (30 unidades) es un valor inventado y está fijo en el código (`LIMITE_POR_DEFECTO`); el ADMIN puede cambiarlo por negocio con `PUT /limite/{negocioId}`.
 - Los pedidos no usan bloqueo optimista: dos acciones simultáneas sobre el mismo pedido podrían pisarse.
 - Las imágenes de los insumos vienen de la API de medios de mastermartini.cl (WordPress). No es una API que Master Martini mantenga para esto y puede cambiar; la app conserva imágenes propias como respaldo.

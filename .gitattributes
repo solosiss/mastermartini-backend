@@ -1,0 +1,5 @@
+# Los scripts y la configuración deben conservar saltos de línea de Linux aunque se clonen en Windows
+*.sh text eol=lf
+gradlew text eol=lf
+*.conf text eol=lf
+*.yml text eol=lf

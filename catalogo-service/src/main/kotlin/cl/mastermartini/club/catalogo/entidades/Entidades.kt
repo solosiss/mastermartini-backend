@@ -34,7 +34,7 @@ class Leccion(
     var descripcion: String,
     var categoria: String,
     var chef: String,
-    @Column(name = "youtube_id") var youtubeId: String,
+    @Column(name = "youtube_id") var youtubeId: String?,
     var dificultad: String,
     @Column(name = "recomendado_para") var recomendadoPara: String,
     @ManyToMany(fetch = FetchType.LAZY)

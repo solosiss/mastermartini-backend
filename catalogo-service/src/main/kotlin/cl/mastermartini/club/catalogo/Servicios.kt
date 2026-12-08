@@ -19,8 +19,8 @@ import org.springframework.transaction.annotation.Transactional
 
 fun noEncontrado() = ApiException(HttpStatus.NOT_FOUND, "NO_ENCONTRADO", "No existe.")
 
-fun exigirComercial(c: Claims) {
-    if (c.rol != Rol.COMERCIAL) throw ApiException(HttpStatus.FORBIDDEN, "SIN_PERMISO", "No tienes permiso para esta acción.")
+fun exigirAdmin(c: Claims) {
+    if (c.rol != Rol.ADMIN) throw ApiException(HttpStatus.FORBIDDEN, "SIN_PERMISO", "No tienes permiso para esta acción.")
 }
 
 fun datosInvalidos(mensaje: String) = ApiException(HttpStatus.BAD_REQUEST, "DATOS_INVALIDOS", mensaje)
@@ -46,7 +46,7 @@ class InsumoService(private val insumos: InsumoRepository) {
 
     @Transactional
     fun crear(c: Claims, req: InsumoRequest): InsumoDto {
-        exigirComercial(c)
+        exigirAdmin(c)
         if (req.nombre.isBlank() || req.descripcion.isBlank()) throw datosInvalidos("El nombre y la descripción son obligatorios.")
         val clave = "prod_" + Normalizer.normalize(req.nombre.trim().lowercase(), Normalizer.Form.NFD)
             .replace(Regex("\\p{M}"), "").replace(Regex("[^a-z0-9]+"), "_").trim('_')
@@ -58,7 +58,7 @@ class InsumoService(private val insumos: InsumoRepository) {
 
     @Transactional
     fun actualizar(c: Claims, id: Long, req: InsumoRequest): InsumoDto {
-        exigirComercial(c)
+        exigirAdmin(c)
         if (req.nombre.isBlank() || req.descripcion.isBlank()) throw datosInvalidos("El nombre y la descripción son obligatorios.")
         val i = insumos.findById(id).orElseThrow { noEncontrado() }
         i.nombre = req.nombre.trim()
@@ -70,7 +70,7 @@ class InsumoService(private val insumos: InsumoRepository) {
 
     @Transactional
     fun borrar(c: Claims, id: Long) {
-        exigirComercial(c)
+        exigirAdmin(c)
         val i = insumos.findById(id).orElseThrow { noEncontrado() }
         i.activo = false
         insumos.save(i)

@@ -1,3 +1,4 @@
 package cl.mastermartini.club.common
 
-enum class Rol { ADMIN, ENCARGADO, EMPLEADO, COMERCIAL }
+/** ADMIN = Master Martini; CLIENTE = cualquier negocio registrado. */
+enum class Rol { ADMIN, CLIENTE }

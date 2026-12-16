@@ -32,7 +32,7 @@ Las respuestas de login y registro:
 | `POST /auth/registro-negocio` | pública | `nombreNegocio, rut, rubro, direccion, telefono, numEmpleados (≥1), nombreAdmin, email, password (≥6)` | 201 sesión. Crea el negocio (sin verificar) y su primer ADMIN |
 | `POST /auth/login` | pública | `email, password, acceso` (`NEGOCIO` o `MASTER_MARTINI`) | 200 sesión. El `ADMIN` solo entra por `MASTER_MARTINI` y el `CLIENTE` solo por `NEGOCIO`; un acceso cruzado da el mismo 401 que una clave mala |
 | `POST /auth/renovar` | autenticado | — | 200 sesión nueva con rol y `verificado` actuales |
-| `POST /auth/recuperar` | pública | `email` | 200 `{"codigoDemo": "123456"}` (el código solo aparece con `MODO_DEMO=true`; si el correo no existe responde igual, sin código) |
+| `POST /auth/recuperar` | pública | `email` | 200 `{"codigoDemo": "123456"}` (el código solo aparece con `MODO_DEMO=true`; si el correo no existe, 404 `CUENTA_NO_ENCONTRADA`) |
 | `POST /auth/restablecer` | pública | `email, codigo, nuevaPassword (≥6)` | 204. El código vence a los 15 minutos, sirve una vez y se anula tras 5 intentos fallidos |
 | `GET /perfil` | autenticado | — | `{id, nombre, email, rol, lecturaAumentada, negocio}` |
 | `PUT /perfil` | autenticado | `nombre?, lecturaAumentada?` y, si la cuenta tiene negocio: `direccion?, telefono?, numEmpleados?` | perfil actualizado |

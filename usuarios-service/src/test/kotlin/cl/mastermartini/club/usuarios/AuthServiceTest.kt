@@ -192,9 +192,10 @@ class AuthServiceTest {
     }
 
     @Test
-    fun recuperar_correoInexistente_noRevelaNadaNiGuarda() {
+    fun recuperar_correoInexistente_daCuentaNoEncontrada() {
         stubUsuario(null)
-        assertNull(servicio().recuperar("a@x.cl").codigoDemo)
+        val e = org.junit.jupiter.api.Assertions.assertThrows(cl.mastermartini.club.common.ApiException::class.java) { servicio().recuperar("a@x.cl") }
+        assertEquals("CUENTA_NO_ENCONTRADA", e.codigo)
         verify(exactly = 0) { resets.save(any()) }
     }
 

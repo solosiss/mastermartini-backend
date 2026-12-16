@@ -73,7 +73,7 @@ class AuthService(
     }
 
     fun recuperar(email: String): RecuperarResponse {
-        val usuario = usuarios.findByEmail(normalizarEmail(email)) ?: return RecuperarResponse(null)
+        val usuario = usuarios.findByEmail(normalizarEmail(email)) ?: throw ApiException(HttpStatus.NOT_FOUND, "CUENTA_NO_ENCONTRADA", "Cuenta no encontrada.")
         val codigo = "%06d".format(SecureRandom().nextInt(1_000_000))
         resets.save(
             ResetCodigo(usuarioId = usuario.id!!, codigoHash = encoder.encode(codigo), expiraEn = clock.instant().plus(Duration.ofMinutes(15)))

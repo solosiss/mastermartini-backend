@@ -10,7 +10,7 @@ import cl.mastermartini.club.usuarios.entidades.Usuario
 import org.springframework.http.HttpStatus
 
 fun Usuario.aDto() = UsuarioDto(id!!, nombre, email, rol, activo)
-fun Negocio.aDto() = NegocioDto(id!!, nombre, rut, rubro, direccion, telefono, numEmpleados, verificado)
+fun Negocio.aDto() = NegocioDto(id!!, nombre, rut, rubro, direccion, telefono, numEmpleados, verificado, rechazado)
 
 fun exigirRol(c: Claims, rol: Rol) {
     if (c.rol != rol) throw ApiException(HttpStatus.FORBIDDEN, "SIN_PERMISO", "No tienes permiso para esta acción.")

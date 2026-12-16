@@ -13,10 +13,16 @@ class NegocioService(private val negocios: NegocioRepository) {
         return negocios.findAll().map { it.aDto() }
     }
 
-    fun verificar(c: Claims, id: Long): NegocioDto {
+    fun verificar(c: Claims, id: Long) = marcar(c, id, verificado = true)
+
+    /** También sirve para quitarle la verificación a uno ya aprobado. Se puede deshacer verificándolo. */
+    fun rechazar(c: Claims, id: Long) = marcar(c, id, verificado = false)
+
+    private fun marcar(c: Claims, id: Long, verificado: Boolean): NegocioDto {
         exigirRol(c, Rol.ADMIN)
         val n = negocios.findById(id).orElseThrow { noEncontrado() }
-        n.verificado = true
+        n.verificado = verificado
+        n.rechazado = !verificado
         return negocios.save(n).aDto()
     }
 }

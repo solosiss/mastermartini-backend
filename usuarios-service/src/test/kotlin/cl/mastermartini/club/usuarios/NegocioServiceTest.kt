@@ -31,6 +31,15 @@ class NegocioServiceTest {
     }
 
     @Test
+    fun negocio_rechazar_quitaLaVerificacionYSePuedeDeshacer() {
+        every { negocios.findById(10) } returns Optional.of(negocioDe(10, verificado = true))
+        every { negocios.save(any()) } answers { firstArg() }
+        servicio.rechazar(ADMIN_MM, 10).let { assertTrue(it.rechazado && !it.verificado) }
+        servicio.verificar(ADMIN_MM, 10).let { assertTrue(it.verificado && !it.rechazado) }
+        assertEquals(403, assertThrows<ApiException> { servicio.rechazar(CLIENTE_10, 10) }.status.value())
+    }
+
+    @Test
     fun negocio_verificar_soloComercialYNegocioInexistenteDa404() {
         assertEquals(403, assertThrows<ApiException> { servicio.verificar(CLIENTE_10, 10) }.status.value())
         every { negocios.findById(55) } returns Optional.empty()

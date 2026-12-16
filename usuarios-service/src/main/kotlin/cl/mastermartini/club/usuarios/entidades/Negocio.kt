@@ -19,5 +19,6 @@ class Negocio(
     var telefono: String,
     @Column(name = "num_empleados") var numEmpleados: Int,
     var verificado: Boolean = false,
+    var rechazado: Boolean = false,
     @Column(name = "creado_en") var creadoEn: Instant = Instant.now()
 )

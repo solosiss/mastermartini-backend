@@ -7,7 +7,7 @@ data class UsuarioDto(val id: Long, val nombre: String, val email: String, val r
 
 data class NegocioDto(
     val id: Long, val nombre: String, val rut: String, val rubro: String, val direccion: String,
-    val telefono: String, val numEmpleados: Int, val verificado: Boolean
+    val telefono: String, val numEmpleados: Int, val verificado: Boolean, val rechazado: Boolean = false
 )
 
 data class PerfilDto(

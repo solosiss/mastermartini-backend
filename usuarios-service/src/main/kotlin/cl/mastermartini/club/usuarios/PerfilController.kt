@@ -26,6 +26,9 @@ class PerfilController(private val perfil: PerfilService) {
 class NegocioController(private val negocios: NegocioService) {
     @GetMapping("/negocios") fun listar(a: Authentication): List<NegocioDto> = negocios.listar(a.claims())
 
+    @PutMapping("/negocios/{id}/rechazar")
+    fun rechazar(a: Authentication, @PathVariable id: Long): NegocioDto = negocios.rechazar(a.claims(), id)
+
     @PutMapping("/negocios/{id}/verificar")
     fun verificar(a: Authentication, @PathVariable id: Long): NegocioDto = negocios.verificar(a.claims(), id)
 }

@@ -62,6 +62,13 @@ class PedidoService(
             throw ApiException(HttpStatus.CONFLICT, "TOPE_MENSUAL", "Superas el tope mensual de muestras ($usadas de $tope usadas este mes).")
         }
 
+        // Después del tope, para no pedirle que pague un pedido que igual se rechazaría
+        if (!pedidos.existsByNegocioIdAndEstadoIn(negocioId, ESTADOS_QUE_CUENTAN)) {
+            if (total > 1) throw ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "PRIMERA_MUESTRA", "Tu primera muestra es gratis y es de una sola unidad. Deja solo 1 para continuar.")
+        } else if (req.metodoPago == null) {
+            throw ApiException(HttpStatus.PAYMENT_REQUIRED, "PAGO_REQUERIDO", "Ya usaste tu muestra gratis. Elige un medio de pago para continuar.")
+        }
+
         return pedidos.save(
             Pedido(
                 negocioId = negocioId, usuarioId = c.usuarioId,

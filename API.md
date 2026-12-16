@@ -38,6 +38,7 @@ Las respuestas de login y registro:
 | `PUT /perfil` | autenticado | `nombre?, lecturaAumentada?` y, si la cuenta tiene negocio: `direccion?, telefono?, numEmpleados?` | perfil actualizado |
 | `GET /negocios` | ADMIN | — | todos los negocios |
 | `PUT /negocios/{id}/verificar` | ADMIN | — | negocio verificado |
+| `PUT /negocios/{id}/rechazar` | ADMIN | — | negocio con `rechazado: true` y `verificado: false` (verificarlo después lo deshace) |
 
 Ya no hay equipos ni creación de comerciales: cada negocio tiene una cuenta CLIENTE. Las bajas o la verificación se ven en la app al llamar a `/auth/renovar`.
 
@@ -50,6 +51,8 @@ Ya no hay equipos ni creación de comerciales: cada negocio tiene una cuenta CLI
 | `POST /insumos` | ADMIN | `nombre, descripcion, imagenRecurso?, imagenMediaId?` | 201 insumo (la `clave` se genera del nombre) |
 | `PUT /insumos/{id}` | ADMIN | igual | insumo |
 | `DELETE /insumos/{id}` | ADMIN | — | 204, borrado lógico |
+| `PUT /insumos/{id}/imagen` | ADMIN | `image/jpeg`, hasta 1 MB | insumo con `imagenRecurso: "subida_<ms>"` |
+| `GET /insumos/{id}/imagen` | sesión | — | `image/jpeg`; 404 si no tiene |
 | `GET /lecciones` | autenticado | — | lecciones con `insumos` y `tieneReceta`, sin la receta |
 | `GET /lecciones/{id}` | autenticado | — | lección con su `receta` (`{ingredientes, pasos}` o `null`) |
 | `POST /lecciones` | ADMIN | `titulo, descripcion, categoria, chef, youtubeId?, dificultad, recomendadoPara[], insumoIds[]` | 201 lección |
@@ -65,7 +68,7 @@ Ya no hay equipos ni creación de comerciales: cada negocio tiene una cuenta CLI
 
 | Método y ruta | Rol | Cuerpo | Respuesta |
 |---|---|---|---|
-| `POST /pedidos` | CLIENTE | `items: [{insumoId, cantidad}], direccionEnvio, notas?` | 201 pedido. Siempre nace `PENDIENTE` |
+| `POST /pedidos` | CLIENTE | `items: [{insumoId, cantidad}], direccionEnvio, notas?, metodoPago?` | 201 pedido. Siempre nace `PENDIENTE` |
 | `GET /pedidos` | CLIENTE (su negocio), ADMIN (todos) | — | pedidos, los más nuevos primero |
 | `PUT /pedidos/{id}/aprobar` | ADMIN | — | pedido `APROBADO` (solo desde `PENDIENTE`) |
 | `PUT /pedidos/{id}/rechazar` | ADMIN | — | pedido `RECHAZADO` (solo desde `PENDIENTE`) |
@@ -75,7 +78,7 @@ Ya no hay equipos ni creación de comerciales: cada negocio tiene una cuenta CLI
 | `GET /limite/{negocioId}` | CLIENTE (su negocio), ADMIN | — | `{"maxUnidadesMes": 30}` |
 | `PUT /limite/{negocioId}` | ADMIN | `{"maxUnidadesMes": n}` | `{"maxUnidadesMes": n}` |
 
-Reglas de los pedidos: el negocio debe estar verificado; cada insumo lleva de 1 a 10 unidades (si se repite un insumo, se suman y el total sigue siendo ≤ 10); el negocio no puede superar su tope mensual (30 unidades por defecto, mes calendario de Chile), contando los pedidos pendientes, aprobados, despachados y entregados; los rechazados y cancelados liberan cupo.
+Reglas de los pedidos: el negocio debe estar verificado; cada insumo lleva de 1 a 10 unidades (si se repite un insumo, se suman y el total sigue siendo ≤ 10); el negocio no puede superar su tope mensual (30 unidades por defecto, mes calendario de Chile), contando los pedidos pendientes, aprobados, despachados y entregados; los rechazados y cancelados liberan cupo. El primer pedido del negocio es gratis y de 1 sola unidad (`422 PRIMERA_MUESTRA` si trae más); los siguientes exigen `metodoPago` (`CREDITO`, `DEBITO` o `WEBPAY`, pago simulado) o responden `402 PAGO_REQUERIDO`.
 
 ```json
 { "id": 12, "negocioId": 3, "usuarioId": 7, "estado": "PENDIENTE", "notas": "", "direccionEnvio": "Calle 1 #23",

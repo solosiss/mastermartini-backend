@@ -5,6 +5,7 @@ import cl.mastermartini.club.common.Claims
 import cl.mastermartini.club.pedidos.dto.CrearPedidoRequest
 import cl.mastermartini.club.pedidos.dto.InsumoDto
 import cl.mastermartini.club.pedidos.dto.ItemReq
+import cl.mastermartini.club.pedidos.dto.MetodoPago
 import cl.mastermartini.club.pedidos.entidades.EstadoPedido
 import cl.mastermartini.club.pedidos.entidades.Pedido
 import cl.mastermartini.club.pedidos.repos.PedidoRepository
@@ -29,10 +30,11 @@ class PedidoServiceTest {
     private fun servicio(ahora: String = "2026-11-21T15:00:00Z") =
         PedidoService(pedidos, limites, catalogo, Clock.fixed(Instant.parse(ahora), ZoneOffset.UTC))
 
-    private fun req(vararg items: Pair<Long, Int>, direccion: String = "Calle 1 #23") =
-        CrearPedidoRequest(items.map { ItemReq(it.first, it.second) }, notas = " con prisa ", direccionEnvio = direccion)
+    private fun req(vararg items: Pair<Long, Int>, direccion: String = "Calle 1 #23", pago: MetodoPago? = MetodoPago.WEBPAY) =
+        CrearPedidoRequest(items.map { ItemReq(it.first, it.second) }, notas = " con prisa ", direccionEnvio = direccion, metodoPago = pago)
 
-    private fun preparar(tope: Int = 30, usadas: Int = 0) {
+    private fun preparar(tope: Int = 30, usadas: Int = 0, primera: Boolean = false) {
+        every { pedidos.existsByNegocioIdAndEstadoIn(10, any()) } returns !primera
         every { limites.obtener(10) } returns tope
         every { pedidos.unidadesEnRango(10, any(), any(), any()) } returns usadas
         every { pedidos.save(any()) } answers { firstArg<Pedido>().also { if (it.id == null) it.id = 100 } }
@@ -96,6 +98,30 @@ class PedidoServiceTest {
         assertEquals(2L, guardado.captured.usuarioId)
         assertEquals("con prisa", guardado.captured.notas)
         assertEquals("Insumo 1", dto.items.single().insumoNombre)
+    }
+
+    @Test
+    fun crear_primeraMuestra_esGratis() {
+        preparar(primera = true)
+        assertEquals(EstadoPedido.PENDIENTE, servicio().crear(CLIENTE_10, "tk", req(1L to 1, pago = null)).estado)
+    }
+
+    @Test
+    fun crear_primeraConMasDeUnaUnidad_seRechazaAunquePague() {
+        preparar(primera = true)
+        assertEquals("PRIMERA_MUESTRA", codigo { servicio().crear(CLIENTE_10, "tk", req(1L to 2)) }.codigo)
+        assertEquals("PRIMERA_MUESTRA", codigo { servicio().crear(CLIENTE_10, "tk", req(1L to 1, 2L to 1, pago = null)) }.codigo)
+        verify(exactly = 0) { pedidos.save(any()) }
+    }
+
+    @Test
+    fun crear_segundaSinMedioDePago_da402_yConPagoSeCrea() {
+        preparar()
+        val e = codigo { servicio().crear(CLIENTE_10, "tk", req(1L to 1, pago = null)) }
+        assertEquals(402, e.status.value())
+        assertEquals("PAGO_REQUERIDO", e.codigo)
+        verify(exactly = 0) { pedidos.save(any()) }
+        MetodoPago.entries.forEach { assertEquals(EstadoPedido.PENDIENTE, servicio().crear(CLIENTE_10, "tk", req(1L to 1, pago = it)).estado) }
     }
 
     @Test

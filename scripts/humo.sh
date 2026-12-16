@@ -73,7 +73,7 @@ espera POST /catalogo/lecciones "$ADM_TK" "$LEC" 201 "el ADMIN crea una lección
 LEC_ID="$(echo "$LAST" | campo "['id']")"
 
 echo "== Pedidos"
-espera POST /pedidos/pedidos "$CLI_TK" '{"items":[{"insumoId":1,"cantidad":2}],"direccionEnvio":"Calle Humo 1","notas":"humo"}' 201 "el CLIENTE crea un pedido"
+espera POST /pedidos/pedidos "$CLI_TK" '{"items":[{"insumoId":1,"cantidad":1}],"direccionEnvio":"Calle Humo 1","notas":"humo"}' 201 "el CLIENTE pide su primera muestra, gratis"
 PED_ID="$(echo "$LAST" | campo "['id']")"
 [ "$(echo "$LAST" | campo "['estado']")" = "PENDIENTE" ] && ok "nace PENDIENTE" || falla "estado inicial incorrecto"
 espera POST /pedidos/pedidos "$ADM_TK" '{"items":[{"insumoId":1,"cantidad":1}],"direccionEnvio":"x"}' 403 "el ADMIN no crea pedidos"
@@ -86,7 +86,8 @@ espera PUT "/pedidos/pedidos/$PED_ID/despachar" "$CLI_TK" "" 403 "el CLIENTE no 
 espera PUT "/pedidos/pedidos/$PED_ID/despachar" "$ADM_TK" "" 200 "el ADMIN despacha"
 [ "$(echo "$LAST" | campo "['estado']")" = "DESPACHADO" ] && ok "estado final DESPACHADO" || falla "estado final incorrecto"
 espera GET /pedidos/pedidos "$ADM_TK" "" 200 "el ADMIN lista todos los pedidos"
-espera POST /pedidos/pedidos "$CLI_TK" '{"items":[{"insumoId":3,"cantidad":1}],"direccionEnvio":"x"}' 201 "otro pedido para cancelar"
+espera POST /pedidos/pedidos "$CLI_TK" '{"items":[{"insumoId":3,"cantidad":1}],"direccionEnvio":"x"}' 402 "la segunda muestra pide medio de pago"
+espera POST /pedidos/pedidos "$CLI_TK" '{"items":[{"insumoId":3,"cantidad":1}],"direccionEnvio":"x","metodoPago":"WEBPAY"}' 201 "otro pedido para cancelar"
 CAN_ID="$(echo "$LAST" | campo "['id']")"
 
 echo "== Aislamiento entre negocios"
@@ -104,12 +105,12 @@ espera POST /usuarios/auth/renovar "" "" 401 "renovar sin token da 401"
 espera GET /usuarios/perfil "$CLI_TK" "" 200 "perfil del cliente"
 espera POST /pedidos/pedidos "$CLI_TK" '{"items":[{"insumoId":1,"cantidad":6},{"insumoId":1,"cantidad":6}],"direccionEnvio":"x"}' 400 "mismo insumo repetido que suma más de 10 se rechaza"
 espera POST /pedidos/pedidos "$CLI_TK" '{"items":[{"insumoId":1,"cantidad":0}],"direccionEnvio":"x"}' 400 "cantidad 0 se rechaza"
-espera POST /pedidos/pedidos "$CLI_TK" '{"items":[{"insumoId":1,"cantidad":1}],"direccionEnvio":"x","negocioId":999}' 201 "un negocioId enviado en el cuerpo se ignora"
+espera POST /pedidos/pedidos "$CLI_TK" '{"items":[{"insumoId":1,"cantidad":2}],"direccionEnvio":"x","metodoPago":"DEBITO","negocioId":999}' 201 "un negocioId enviado en el cuerpo se ignora"
 [ "$(echo "$LAST" | campo "['negocioId']")" = "$NEG_ID" ] && ok "el pedido quedó en MI negocio" || falla "el pedido quedó en otro negocio"
 espera PUT "/pedidos/limite/$NEG_ID" "$CLI_TK" '{"maxUnidadesMes":4}' 403 "el CLIENTE no fija su tope"
 espera PUT "/pedidos/limite/$NEG_ID" "$ADM_TK" '{"maxUnidadesMes":4}' 200 "el ADMIN fija un tope de 4"
 espera POST /pedidos/pedidos "$CLI_TK" '{"items":[{"insumoId":2,"cantidad":2}],"direccionEnvio":"x"}' 409 "superar el tope mensual da 409 (ya hay 3 unidades)"
-espera POST /pedidos/pedidos "$CLI_TK" '{"items":[{"insumoId":2,"cantidad":1}],"direccionEnvio":"x"}' 201 "pedir justo hasta el tope se acepta"
+espera POST /pedidos/pedidos "$CLI_TK" '{"items":[{"insumoId":2,"cantidad":1}],"direccionEnvio":"x","metodoPago":"CREDITO"}' 201 "pedir justo hasta el tope se acepta"
 
 echo "== Videos"
 python3 - "$TMP" <<'PY'

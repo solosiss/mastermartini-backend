@@ -11,6 +11,7 @@ import java.time.Instant
 interface PedidoRepository : JpaRepository<Pedido, Long> {
     fun findByNegocioIdOrderByCreadoEnDesc(negocioId: Long): List<Pedido>
     fun findAllByOrderByCreadoEnDesc(): List<Pedido>
+    fun existsByNegocioIdAndEstadoIn(negocioId: Long, estados: Collection<EstadoPedido>): Boolean
 
     @Query(
         "select cast(coalesce(sum(i.cantidad), 0) as integer) from Pedido p join p.items i " +

@@ -6,7 +6,10 @@ import java.time.Instant
 data class InsumoDto(val id: Long, val nombre: String)
 
 data class ItemReq(val insumoId: Long, val cantidad: Int)
-data class CrearPedidoRequest(val items: List<ItemReq>, val notas: String? = null, val direccionEnvio: String)
+enum class MetodoPago { CREDITO, DEBITO, WEBPAY }
+
+// shortcut: el pago es simulado ($0): basta con que venga el método. Con cobros reales hay que verificar la transacción en el servidor.
+data class CrearPedidoRequest(val items: List<ItemReq>, val notas: String? = null, val direccionEnvio: String, val metodoPago: MetodoPago? = null)
 data class FijarLimiteRequest(val maxUnidadesMes: Int)
 
 data class ItemDto(val insumoId: Long, val insumoNombre: String, val cantidad: Int)

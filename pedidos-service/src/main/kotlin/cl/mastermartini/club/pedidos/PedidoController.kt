@@ -5,6 +5,7 @@ import cl.mastermartini.club.common.token
 import cl.mastermartini.club.pedidos.dto.CrearPedidoRequest
 import cl.mastermartini.club.pedidos.dto.FijarLimiteRequest
 import cl.mastermartini.club.pedidos.dto.PedidoDto
+import cl.mastermartini.club.pedidos.entidades.EstadoPedido
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.Authentication
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -28,6 +29,7 @@ class PedidoController(private val pedidos: PedidoService) {
     @PutMapping("/{id}/aprobar") fun aprobar(a: Authentication, @PathVariable id: Long): PedidoDto = pedidos.aprobar(a.claims(), id)
     @PutMapping("/{id}/rechazar") fun rechazar(a: Authentication, @PathVariable id: Long): PedidoDto = pedidos.rechazar(a.claims(), id)
     @PutMapping("/{id}/despachar") fun despachar(a: Authentication, @PathVariable id: Long): PedidoDto = pedidos.despachar(a.claims(), id)
+    @PutMapping("/{id}/estado/{estado}") fun estado(a: Authentication, @PathVariable id: Long, @PathVariable estado: EstadoPedido): PedidoDto = pedidos.cambiarEstado(a.claims(), id, estado)
     @DeleteMapping("/{id}") fun cancelar(a: Authentication, @PathVariable id: Long): PedidoDto = pedidos.cancelar(a.claims(), id)
 }
 

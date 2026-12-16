@@ -14,7 +14,7 @@ import jakarta.persistence.OneToMany
 import jakarta.persistence.Table
 import java.time.Instant
 
-enum class EstadoPedido { PENDIENTE, APROBADO, RECHAZADO, DESPACHADO, CANCELADO }
+enum class EstadoPedido { PENDIENTE, APROBADO, RECHAZADO, DESPACHADO, ENTREGADO, CANCELADO }
 
 @Entity
 @Table(name = "pedido")

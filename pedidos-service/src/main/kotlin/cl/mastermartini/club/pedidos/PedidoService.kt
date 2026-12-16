@@ -18,7 +18,7 @@ import java.time.ZoneId
 
 private const val MAX_POR_INSUMO = 10
 private val ZONA = ZoneId.of("America/Santiago")
-private val ESTADOS_QUE_CUENTAN = listOf(EstadoPedido.PENDIENTE, EstadoPedido.APROBADO, EstadoPedido.DESPACHADO)
+private val ESTADOS_QUE_CUENTAN = listOf(EstadoPedido.PENDIENTE, EstadoPedido.APROBADO, EstadoPedido.DESPACHADO, EstadoPedido.ENTREGADO)
 
 fun Pedido.aDto() = PedidoDto(
     id!!, negocioId, usuarioId, estado, notas, direccionEnvio, creadoEn, actualizadoEn,
@@ -81,6 +81,14 @@ class PedidoService(
     fun aprobar(c: Claims, id: Long) = cambiar(c, id, Rol.ADMIN, EstadoPedido.PENDIENTE, EstadoPedido.APROBADO)
     fun rechazar(c: Claims, id: Long) = cambiar(c, id, Rol.ADMIN, EstadoPedido.PENDIENTE, EstadoPedido.RECHAZADO)
     fun despachar(c: Claims, id: Long) = cambiar(c, id, Rol.ADMIN, EstadoPedido.APROBADO, EstadoPedido.DESPACHADO)
+
+    /** El ADMIN mueve el pedido entre los estados que ocupan cupo, en cualquier orden. Rechazados y cancelados no reviven. */
+    fun cambiarEstado(c: Claims, id: Long, hacia: EstadoPedido): PedidoDto {
+        if (c.rol != Rol.ADMIN) throw sinPermiso()
+        val p = buscar(c, id)
+        if (p.estado !in ESTADOS_QUE_CUENTAN || hacia !in ESTADOS_QUE_CUENTAN) throw estadoInvalido(p.estado)
+        return guardar(p, hacia)
+    }
 
     fun cancelar(c: Claims, id: Long): PedidoDto {
         if (c.rol != Rol.CLIENTE) throw sinPermiso()

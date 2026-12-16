@@ -70,11 +70,12 @@ Ya no hay equipos ni creación de comerciales: cada negocio tiene una cuenta CLI
 | `PUT /pedidos/{id}/aprobar` | ADMIN | — | pedido `APROBADO` (solo desde `PENDIENTE`) |
 | `PUT /pedidos/{id}/rechazar` | ADMIN | — | pedido `RECHAZADO` (solo desde `PENDIENTE`) |
 | `PUT /pedidos/{id}/despachar` | ADMIN | — | pedido `DESPACHADO` (solo desde `APROBADO`) |
+| `PUT /pedidos/{id}/estado/{estado}` | ADMIN | — | pedido en `estado`: `PENDIENTE`, `APROBADO` (en preparación), `DESPACHADO` (en tránsito) o `ENTREGADO`, en cualquier orden (no desde `RECHAZADO` ni `CANCELADO`) |
 | `DELETE /pedidos/{id}` | CLIENTE que lo creó | — | pedido `CANCELADO` (solo desde `PENDIENTE`) |
 | `GET /limite/{negocioId}` | CLIENTE (su negocio), ADMIN | — | `{"maxUnidadesMes": 30}` |
 | `PUT /limite/{negocioId}` | ADMIN | `{"maxUnidadesMes": n}` | `{"maxUnidadesMes": n}` |
 
-Reglas de los pedidos: el negocio debe estar verificado; cada insumo lleva de 1 a 10 unidades (si se repite un insumo, se suman y el total sigue siendo ≤ 10); el negocio no puede superar su tope mensual (30 unidades por defecto, mes calendario de Chile), contando los pedidos pendientes, aprobados y despachados; los rechazados y cancelados liberan cupo.
+Reglas de los pedidos: el negocio debe estar verificado; cada insumo lleva de 1 a 10 unidades (si se repite un insumo, se suman y el total sigue siendo ≤ 10); el negocio no puede superar su tope mensual (30 unidades por defecto, mes calendario de Chile), contando los pedidos pendientes, aprobados, despachados y entregados; los rechazados y cancelados liberan cupo.
 
 ```json
 { "id": 12, "negocioId": 3, "usuarioId": 7, "estado": "PENDIENTE", "notas": "", "direccionEnvio": "Calle 1 #23",

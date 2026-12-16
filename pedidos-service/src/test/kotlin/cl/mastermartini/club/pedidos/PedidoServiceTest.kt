@@ -124,7 +124,7 @@ class PedidoServiceTest {
         val estados = slot<Collection<EstadoPedido>>()
         every { pedidos.unidadesEnRango(10, capture(estados), any(), any()) } returns 0
         servicio().crear(CLIENTE_10, "tk", req(1L to 1))
-        assertEquals(setOf(EstadoPedido.PENDIENTE, EstadoPedido.APROBADO, EstadoPedido.DESPACHADO), estados.captured.toSet())
+        assertEquals(setOf(EstadoPedido.PENDIENTE, EstadoPedido.APROBADO, EstadoPedido.DESPACHADO, EstadoPedido.ENTREGADO), estados.captured.toSet())
     }
 
     private fun conPedido(estado: EstadoPedido, negocioId: Long = 10, usuarioId: Long = 2): Pedido {
@@ -175,6 +175,28 @@ class PedidoServiceTest {
         assertEquals(EstadoPedido.RECHAZADO, servicio().rechazar(ADMIN_MM, 7).estado)
         p.estado = EstadoPedido.DESPACHADO
         assertEquals("ESTADO_INVALIDO", codigo { servicio().rechazar(ADMIN_MM, 7) }.codigo)
+    }
+
+    @Test
+    fun cambiarEstado_elAdminMueveEntreEstadosActivosEnCualquierOrden() {
+        conPedido(EstadoPedido.PENDIENTE)
+        listOf(EstadoPedido.DESPACHADO, EstadoPedido.ENTREGADO, EstadoPedido.APROBADO, EstadoPedido.PENDIENTE).forEach {
+            assertEquals(it, servicio().cambiarEstado(ADMIN_MM, 7, it).estado)
+        }
+    }
+
+    @Test
+    fun cambiarEstado_noReviveNiCierraPedidos() {
+        val p = conPedido(EstadoPedido.PENDIENTE)
+        assertEquals("ESTADO_INVALIDO", codigo { servicio().cambiarEstado(ADMIN_MM, 7, EstadoPedido.CANCELADO) }.codigo)
+        p.estado = EstadoPedido.RECHAZADO
+        assertEquals("ESTADO_INVALIDO", codigo { servicio().cambiarEstado(ADMIN_MM, 7, EstadoPedido.ENTREGADO) }.codigo)
+    }
+
+    @Test
+    fun cambiarEstado_soloAdmin() {
+        conPedido(EstadoPedido.PENDIENTE)
+        assertEquals(403, codigo { servicio().cambiarEstado(CLIENTE_10, 7, EstadoPedido.ENTREGADO) }.status.value())
     }
 
     @Test

@@ -36,6 +36,7 @@ class AuthService(
     private val encoder: PasswordEncoder,
     private val jwt: JwtService,
     private val clock: Clock,
+    private val correo: CorreoCodigos,
     @Value("\${MODO_DEMO:false}") private val modoDemo: Boolean
 ) {
     // Se compara contra este hash cuando el correo no existe, para que el tiempo de respuesta no delate cuentas.
@@ -78,7 +79,9 @@ class AuthService(
         resets.save(
             ResetCodigo(usuarioId = usuario.id!!, codigoHash = encoder.encode(codigo), expiraEn = clock.instant().plus(Duration.ofMinutes(15)))
         )
-        return RecuperarResponse(if (modoDemo) codigo else null)
+        if (modoDemo) return RecuperarResponse(codigo)
+        correo.enviar(usuario.email, codigo)
+        return RecuperarResponse(null)
     }
 
     fun restablecer(email: String, codigo: String, nuevaPassword: String) {

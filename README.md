@@ -32,7 +32,8 @@ bash scripts/humo.sh        # prueba de punta a punta; termina con "PRUEBA DE HU
 
 - El **ADMIN** (Master Martini) se crea al arrancar con `ADMIN_EMAIL` y `ADMIN_PASSWORD` del `.env`. Entra por el acceso "Master Martini" de la app (`acceso: MASTER_MARTINI`). Los negocios son `CLIENTE` y entran por `acceso: NEGOCIO`.
 - Los negocios se registran con `POST /usuarios/auth/registro-negocio`; quedan **sin verificar** hasta que el ADMIN los verifique, y mientras tanto no pueden pedir muestras.
-- `MODO_DEMO=true` hace que "recuperar contraseña" devuelva el código en la respuesta (no hay correo). En producción déjalo en `false`.
+- El código de "recuperar contraseña" se envía por Gmail: en la instancia, `bash scripts/configurar-correo.sh`.
+- `MODO_DEMO=true` hace que "recuperar contraseña" devuelva el código en la respuesta en vez de enviarlo. En producción déjalo en `false`.
 - El archivo `docker/mysql/init/01-crear-bases.sh` necesita permiso de ejecución (`chmod +x`); git lo conserva al clonar, y `levantar.sh` lo repone si falta.
 
 ## Videos

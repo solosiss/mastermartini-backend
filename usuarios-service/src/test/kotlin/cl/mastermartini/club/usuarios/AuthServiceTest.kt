@@ -41,7 +41,9 @@ class AuthServiceTest {
     private val usuarios = mockk<UsuarioRepository>()
     private val resets = mockk<ResetCodigoRepository>()
 
-    private fun servicio(modoDemo: Boolean = true) = AuthService(negocios, usuarios, resets, encoder, jwt, clock, modoDemo)
+    private val correo = mockk<CorreoCodigos>(relaxed = true)
+
+    private fun servicio(modoDemo: Boolean = true) = AuthService(negocios, usuarios, resets, encoder, jwt, clock, correo, modoDemo)
 
     private fun registro(email: String = "a@x.cl", password: String = "secreto1", empleados: Int = 3) = RegistroNegocioRequest(
         nombreNegocio = "Panadería Sol", rut = "76.123.456-7", rubro = "PANADERIA", direccion = "Calle 1", telefono = "+56 9 1111 1111",
@@ -184,11 +186,23 @@ class AuthServiceTest {
     }
 
     @Test
-    fun recuperar_enModoNoDemo_noDevuelveElCodigo() {
+    fun recuperar_enModoNoDemo_enviaElCodigoPorCorreoYNoLoDevuelve() {
+        val guardado = slot<ResetCodigo>()
+        val enviado = slot<String>()
         stubUsuario(usuario(Rol.CLIENTE, 10))
-        every { resets.save(any()) } answers { firstArg() }
+        every { resets.save(capture(guardado)) } answers { guardado.captured }
+        every { correo.enviar("a@x.cl", capture(enviado)) } returns Unit
         assertNull(servicio(modoDemo = false).recuperar("a@x.cl").codigoDemo)
-        verify(exactly = 1) { resets.save(any()) }
+        assertTrue(encoder.matches(enviado.captured, guardado.captured.codigoHash))
+    }
+
+    @Test
+    fun correo_siElSmtpFalla_respondeCorreoNoEnviado() {
+        val sender = mockk<org.springframework.mail.javamail.JavaMailSender>()
+        every { sender.send(any<org.springframework.mail.SimpleMailMessage>()) } throws org.springframework.mail.MailSendException("caído")
+        val e = assertThrows<ApiException> { CorreoCodigos(sender, "club@x.cl").enviar("a@x.cl", "123456") }
+        assertEquals(503, e.status.value())
+        assertEquals("CORREO_NO_ENVIADO", e.codigo)
     }
 
     @Test

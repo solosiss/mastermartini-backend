@@ -64,6 +64,10 @@ project(":common") {
     }
 }
 
+project(":usuarios-service") {
+    dependencies { "implementation"("org.springframework.boot:spring-boot-starter-mail") }
+}
+
 // Cobertura: mínimo 80% por servicio, sin contar configuración, DTO ni la clase Application (ver diseño).
 configure(subprojects.filter { it.name in servicios }) {
     val sinCobertura = listOf("**/config/**", "**/dto/**", "**/entidades/**", "**/repos/**", "**/*Application*")
